@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ thống Quản lý & Tổng hợp Số liệu SXKD các KCN tỉnh Lâm Đồng</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+  .tab-active { border-bottom: 3px solid #1d4ed8; color: #1d4ed8; font-weight: 700; background: #eff6ff; }
+  .table-container { max-height: 620px; overflow: auto; }
+  thead th { position: sticky; top: 0; z-index: 10; }
+  @media print {
+    body { background: white; font-size: 11px; }
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    .table-container { max-height: none !important; overflow: visible !important; }
+    @page { size: A4 landscape; margin: 10mm; }
+  }
+  .report-grid { border-collapse: collapse; width: 100%; font-size: 11.5px; }
+  .report-grid th, .report-grid td { border: 1px solid #334155; padding: 5px 6px; }
+  .report-grid th { background-color: #e2e8f0; font-weight: 700; text-align: center; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- TOP HEADER -->
+<header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-lg no-print">
+  <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-lg border border-white/25">KCN</div>
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Ban Quản lý các Khu công nghiệp tỉnh Lâm Đồng</div>
+        <h1 id="headerMainTitle" class="text-base md:text-lg font-extrabold leading-tight">Hệ thống Tổng hợp & Theo dõi Số liệu SXKD (266 Dự án)</h1>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="bg-white/10 border border-white/20 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-blue-200">Kỳ báo cáo:</span>
+        <select id="globalPeriod" onchange="onGlobalFilterChange()" class="bg-blue-950 text-white font-semibold rounded px-2 py-0.5 border border-blue-400/40 focus:outline-none">
+          <option value="2027-M01" selected>Tháng 01/2027</option>
+          <option value="2027-M02">Tháng 02/2027</option>
+          <option value="2027-M03">Tháng 03/2027</option>
+          <option value="2027-Q1">Quý I/2027 (Có Vốn ĐT TH)</option>
+          <option value="2027-M04">Tháng 04/2027</option>
+          <option value="2027-M05">Tháng 05/2027</option>
+          <option value="2027-M06">Tháng 06/2027</option>
+          <option value="2027-6M">6 Tháng đầu năm 2027 (Có Vốn ĐT TH)</option>
+          <option value="2027-Q2">Quý II/2027 (Có Vốn ĐT TH)</option>
+          <option value="2027-M07">Tháng 07/2027</option>
+          <option value="2027-M08">Tháng 08/2027</option>
+          <option value="2027-M09">Tháng 09/2027</option>
+          <option value="2027-Q3">Quý III/2027 (Có Vốn ĐT TH)</option>
+          <option value="2027-M10">Tháng 10/2027</option>
+          <option value="2027-M11">Tháng 11/2027</option>
+          <option value="2027-M12">Tháng 12/2027</option>
+          <option value="2027-Q4">Quý IV/2027 (Có Vốn ĐT TH)</option>
+          <option value="2027-Y">Cả năm 2027 (Có Vốn ĐT TH)</option>
+        </select>
+      </div>
+      <div class="bg-white/10 border border-white/20 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-blue-200">Khu vực:</span>
+        <select id="globalRegion" onchange="onGlobalFilterChange()" class="bg-blue-950 text-white font-semibold rounded px-2 py-0.5 border border-blue-400/40 focus:outline-none">
+          <option id="optRegionAll" value="ALL">Toàn tỉnh (266 DA)</option>
+          <option id="optRegionEast" value="Phía Đông">Phía Đông</option>
+          <option id="optRegionCenter" value="Phía Trung tâm">Phía Trung tâm</option>
+          <option id="optRegionWest" value="Phía Tây">Phía Tây</option>
+        </select>
+      </div>
+      <div class="bg-white/10 border border-white/20 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Tỷ giá quy đổi USD sang VNĐ">
+        <span class="text-blue-200">Tỷ giá:</span>
+        <input id="exchangeRateInput" type="number" value="25125" onchange="onGlobalFilterChange()" class="w-20 bg-blue-950 text-amber-300 font-bold text-right rounded px-1.5 py-0.5 border border-blue-400/40">
+        <span class="text-blue-200">đ/USD</span>
+      </div>
+      <button onclick="loadSampleData(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1.5 rounded-lg shadow transition">Nạp DL mẫu</button>
+      <button onclick="clearSampleData()" class="bg-rose-600/90 hover:bg-rose-500 text-white font-semibold px-2.5 py-1.5 rounded-lg shadow transition">Xóa DL báo cáo</button>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="bg-white text-slate-700 border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-4 flex overflow-x-auto">
+      <button id="tabBtn-1" onclick="switchTab(1)" class="tab-active px-4 py-3 text-sm whitespace-nowrap transition flex items-center gap-2">
+        <span id="tab1LabelText">1. Tổng quan & Theo dõi 266 Dự án</span>
+        <span id="badgeTotalProjects" class="bg-blue-600 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">266</span>
+      </button>
+      <button id="tabBtn-2" onclick="switchTab(2)" class="px-4 py-3 text-sm font-medium text-slate-600 hover:text-blue-700 whitespace-nowrap transition flex items-center gap-2">
+        <span>2. Nạp Báo cáo (Excel 631 / PDF / Nhập tay)</span>
+        <span id="badgePending" class="bg-amber-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">0</span>
+      </button>
+      <button id="tabBtn-3" onclick="switchTab(3)" class="px-4 py-3 text-sm font-medium text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
+        3. Báo cáo Tổng hợp DN Thứ cấp (Biểu 04.N.QLKKT)
+      </button>
+      <button id="tabBtn-4" onclick="switchTab(4)" class="px-4 py-3 text-sm font-medium text-slate-600 hover:text-blue-700 whitespace-nowrap transition flex items-center gap-1.5">
+        <span>4. Báo cáo Tổng hợp Dự án Hạ tầng KCN</span>
+        <span id="badgeInfraCount" class="bg-purple-100 text-purple-800 text-[11px] px-2 py-0.5 rounded-full font-bold">13 DA</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-5 space-y-5">
+
+  <!-- ==================== TAB 1: DASHBOARD & PROJECTS TRACKER ==================== -->
+  <section id="tabPanel-1" class="space-y-5">
+
+    <!-- KPI CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Doanh thu thực hiện</div>
+        <div id="kpiRev" class="text-2xl font-extrabold text-blue-700 mt-1">0,00 <span class="text-xs font-semibold text-slate-500">Tỷ đ</span></div>
+        <div id="kpiRevNext" class="text-xs text-emerald-700 font-medium mt-1">Ước T.sau: 0,00 Tỷ đ</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Kim ngạch Xuất khẩu</div>
+        <div id="kpiExp" class="text-2xl font-extrabold text-emerald-700 mt-1">0,00 <span class="text-xs font-semibold text-slate-500">Tr.USD</span></div>
+        <div id="kpiExpNext" class="text-xs text-emerald-700 font-medium mt-1">Ước T.sau: 0,00 Tr.USD</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Kim ngạch Nhập khẩu</div>
+        <div id="kpiImp" class="text-2xl font-extrabold text-amber-600 mt-1">0,00 <span class="text-xs font-semibold text-slate-500">Tr.USD</span></div>
+        <div id="kpiImpNext" class="text-xs text-amber-700 font-medium mt-1">Ước T.sau: 0,00 Tr.USD</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Nộp Ngân sách NN</div>
+        <div id="kpiTax" class="text-2xl font-extrabold text-indigo-700 mt-1">0,00 <span class="text-xs font-semibold text-slate-500">Tỷ đ</span></div>
+        <div id="kpiTaxNext" class="text-xs text-indigo-700 font-medium mt-1">Ước T.sau: 0,00 Tỷ đ</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Tiến độ nộp Báo cáo</div>
+        <div id="kpiSubRate" class="text-2xl font-extrabold text-slate-800 mt-1">0 / 266</div>
+        <div id="kpiSubDetail" class="text-xs text-slate-500 font-medium mt-1">Thứ cấp: 253 | Hạ tầng: 13</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Lao động & Vốn ĐT TH</div>
+        <div id="kpiLabor" class="text-xl font-extrabold text-slate-800 mt-1">0 <span class="text-xs font-semibold text-slate-500">LĐ</span></div>
+        <div id="kpiCapRealized" class="text-xs text-purple-700 font-semibold mt-1">Vốn ĐT TH: Chỉ tính kỳ Quý</div>
+      </div>
+    </div>
+
+    <!-- CENTERPIECE: BẢNG THEO DÕI TIẾN ĐỘ NỘP BÁO CÁO & SỐ LIỆU DOANH NGHIỆP TRONG KỲ -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800 uppercase tracking-tight">Bảng theo dõi Tiến độ nộp Báo cáo & Số liệu Doanh nghiệp trong kỳ</h2>
+            <p id="projListBreakdown" class="text-xs text-slate-500 mt-0.5">Danh mục đầy đủ <b>266 dự án</b> (253 dự án thứ cấp + 13 dự án hạ tầng KCN). Nhấp đúp dòng hoặc bấm <b>Sửa DA</b> để đổi tên DN/dự án; bấm <b>Nhập/Sửa SL</b> để cập nhật số liệu.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAddProjectModal()" class="bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm transition">+ Thêm Dự án mới</button>
+            <button onclick="exportAllProjectsExcel()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm transition">Xuất Excel Tất cả DN & Số liệu</button>
+            <button onclick="exportUnsubmittedExcel()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm transition">Xuất Excel Đôn đốc DN chưa nộp</button>
+          </div>
+        </div>
+
+        <!-- QUICK STATUS PILLS + MULTI FILTERS -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="pillSub-ALL" onclick="setSubFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-sm">
+            Tất cả (<span id="cntAll">266</span>)
+          </button>
+          <button id="pillSub-SUBMITTED" onclick="setSubFilter('SUBMITTED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">
+            ✓ Đã nộp (<span id="cntSubmitted">0</span>)
+          </button>
+          <button id="pillSub-UNSUBMITTED" onclick="setSubFilter('UNSUBMITTED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-rose-50">
+            ✕ Chưa nộp (<span id="cntUnsubmitted">266</span>)
+          </button>
+          <button id="pillSub-ACTIVE_UNSUBMITTED" onclick="setSubFilter('ACTIVE_UNSUBMITTED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-amber-50">
+            ! Đang HĐ chưa nộp (<span id="cntActiveUnsubmitted">266</span>)
+          </button>
+
+          <div class="h-5 w-px bg-slate-300 mx-1"></div>
+
+          <select id="filterKcn" onchange="renderProjectsTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+            <option value="ALL">-- Tất cả KCN --</option>
+          </select>
+
+          <select id="filterCapitalType" onchange="renderProjectsTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+            <option value="ALL">Loại vốn: Tất cả (FDI & DDI)</option>
+            <option value="FDI">FDI (Nước ngoài)</option>
+            <option value="DDI">DDI (Trong nước)</option>
+          </select>
+
+          <select id="filterProjectClass" onchange="renderProjectsTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+            <option value="ALL">Phân loại: Tất cả</option>
+            <option value="SECONDARY">Dự án thứ cấp</option>
+            <option value="INFRA">Hạ tầng KCN</option>
+          </select>
+
+          <select id="filterOpStatus" onchange="renderProjectsTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+            <option value="ALL">Tình trạng: Tất cả</option>
+            <option value="Đang hoạt động">Đang hoạt động</option>
+            <option value="Đang triển khai">Đang triển khai</option>
+            <option value="Ngưng hoạt động">Ngưng hoạt động</option>
+          </select>
+
+          <input id="filterSearch" type="text" oninput="renderProjectsTable()" placeholder="Tìm tên DN, dự án, mã DA, sản phẩm..." class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white flex-1 min-w-[210px] focus:outline-none focus:border-blue-500">
+        </div>
+      </div>
+
+      <!-- TABLE CONTAINER -->
+      <div class="table-container">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-800 text-white uppercase text-[11px] tracking-wider">
+              <th class="py-2.5 px-2.5 text-center w-12">STT</th>
+              <th class="py-2.5 px-2.5 w-20">Mã DA</th>
+              <th class="py-2.5 px-2.5 w-32">KCN / Khu vực</th>
+              <th class="py-2.5 px-2.5 min-w-[230px]">Tên Doanh nghiệp / Nhà đầu tư</th>
+              <th class="py-2.5 px-2.5 min-w-[210px]">Tên Dự án & Lô đất</th>
+              <th class="py-2.5 px-2 text-center w-20">Loại vốn</th>
+              <th class="py-2.5 px-2 text-center w-28">Tình trạng HĐ</th>
+              <th class="py-2.5 px-2 text-center w-24">Trạng thái BC</th>
+              <th class="py-2.5 px-2.5 text-right w-28">Doanh thu<br><span class="text-[10px] font-normal text-blue-200">(Ước T.sau)</span></th>
+              <th class="py-2.5 px-2.5 text-right w-24">Xuất khẩu<br><span class="text-[10px] font-normal text-emerald-200">(Tr.USD)</span></th>
+              <th class="py-2.5 px-2.5 text-right w-24">Nhập khẩu<br><span class="text-[10px] font-normal text-amber-200">(Tr.USD)</span></th>
+              <th class="py-2.5 px-2.5 text-right w-24">Nộp NS<br><span class="text-[10px] font-normal text-indigo-200">(Tỷ đ)</span></th>
+              <th class="py-2.5 px-2.5 min-w-[160px]">Sản phẩm chính & SL</th>
+              <th class="py-2.5 px-2.5 text-center w-36">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="projectsTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-600">
+        <div id="tableCountSummary">Đang hiển thị 266 / 266 dự án</div>
+        <div class="text-slate-500">Mẹo: Nhấp đúp (Double-click) vào bất kỳ dòng nào để sửa nhanh Tên Doanh nghiệp hoặc Tên Dự án.</div>
+      </div>
+    </div>
+
+    <!-- MAIN PRODUCTS ANALYSIS + FDI/DDI STRUCTURE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800 uppercase">Phân tích Sản phẩm Chủ yếu & Doanh nghiệp Dẫn đầu Sản lượng</h3>
+            <p class="text-xs text-slate-500">Tổng hợp theo nhóm sản phẩm chính từ các doanh nghiệp đã nộp báo cáo trong kỳ</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 uppercase text-[11px] border-b border-slate-200">
+                <th class="py-2.5 px-3">Sản phẩm chính</th>
+                <th class="py-2.5 px-3 text-center">Số DN</th>
+                <th class="py-2.5 px-3 text-right">Tổng sản lượng</th>
+                <th class="py-2.5 px-3 text-right">Doanh thu nhóm</th>
+                <th class="py-2.5 px-3">Công ty có sản lượng lớn nhất (Tỷ trọng)</th>
+              </tr>
+            </thead>
+            <tbody id="mainProductsBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
+        <h3 class="text-sm font-extrabold text-slate-800 uppercase">Cơ cấu Doanh thu FDI / DDI</h3>
+        <p class="text-xs text-slate-500 mb-3">Tỷ trọng doanh thu thực hiện kỳ báo cáo</p>
+        <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+          <canvas id="fdiDdiChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM SECTION: TOP DOANH NGHIỆP TIÊU BIỂU -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800 uppercase">Doanh nghiệp Tiêu biểu trong kỳ (Top 5 theo từng chỉ tiêu)</h3>
+          <p class="text-xs text-slate-500">Xếp hạng các doanh nghiệp dẫn đầu về Doanh thu, Xuất khẩu, Nhập khẩu và Nộp ngân sách</p>
+        </div>
+        <button onclick="exportTopEnterprisesExcel()" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">
+          Xuất Excel Top DN Tiêu biểu
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="topEnterprisesGrid"></div>
+    </div>
+
+  </section>
+
+  <!-- ==================== TAB 2: UPLOAD EXCEL 631 / PDF / MANUAL ENTRY ==================== -->
+  <section id="tabPanel-2" class="hidden space-y-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- LEFT: UPLOAD & TEMPLATE -->
+      <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-800">Nạp File Báo cáo Doanh nghiệp</h2>
+          <button onclick="downloadSample631Excel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">Tải File Mẫu 631 (.xlsx)</button>
+        </div>
+        <p class="text-xs text-slate-600">Hỗ trợ kéo-thả nhiều file <b>Excel (.xlsx, .xls)</b> theo Mẫu 631 hoặc <b>PDF</b>. Hệ thống tự động nhận diện tên doanh nghiệp, kỳ báo cáo, số thực hiện, ước tháng sau, sản phẩm chính và vốn đầu tư thực hiện (nếu là kỳ Quý).</p>
+
+        <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-blue-400 bg-blue-50/50 hover:bg-blue-50 rounded-xl p-8 text-center cursor-pointer transition">
+          <div class="text-3xl mb-2">📂</div>
+          <div class="text-sm font-bold text-blue-900">Bấm chọn hoặc kéo thả các file Excel / PDF vào đây</div>
+          <div class="text-xs text-slate-500 mt-1">Hỗ trợ nạp hàng loạt nhiều báo cáo doanh nghiệp cùng lúc</div>
+          <input id="fileInput" type="file" multiple accept=".xlsx,.xls,.csv,.pdf" onchange="handleFilesUpload(this.files)" class="hidden">
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-800">Hoặc Nhập tay Nhanh 1 Báo cáo</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="sm:col-span-2">
+              <label id="manualProjectSelectLabel" class="font-semibold text-slate-700">Chọn Dự án / Doanh nghiệp</label>
+              <select id="manualProjectId" onchange="onManualProjectSelect()" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Doanh thu TH (Tỷ đ)</label>
+              <input id="mRev" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0.00">
+            </div>
+            <div>
+              <label class="font-semibold text-blue-700">Ước Doanh thu T.sau (Tỷ đ)</label>
+              <input id="mRevNext" type="number" step="0.01" class="w-full mt-1 border border-blue-300 rounded-lg px-2.5 py-1.5" placeholder="0.00">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Xuất khẩu TH (Tr.USD)</label>
+              <input id="mExp" type="number" step="0.001" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0.000">
+            </div>
+            <div>
+              <label class="font-semibold text-emerald-700">Ước Xuất khẩu T.sau (Tr.USD)</label>
+              <input id="mExpNext" type="number" step="0.001" class="w-full mt-1 border border-emerald-300 rounded-lg px-2.5 py-1.5" placeholder="0.000">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Nhập khẩu TH (Tr.USD)</label>
+              <input id="mImp" type="number" step="0.001" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0.000">
+            </div>
+            <div>
+              <label class="font-semibold text-amber-700">Ước Nhập khẩu T.sau (Tr.USD)</label>
+              <input id="mImpNext" type="number" step="0.001" class="w-full mt-1 border border-amber-300 rounded-lg px-2.5 py-1.5" placeholder="0.000">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Nộp Ngân sách TH (Tỷ đ)</label>
+              <input id="mTax" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0.00">
+            </div>
+            <div>
+              <label class="font-semibold text-indigo-700">Ước Nộp NS T.sau (Tỷ đ)</label>
+              <input id="mTaxNext" type="number" step="0.01" class="w-full mt-1 border border-indigo-300 rounded-lg px-2.5 py-1.5" placeholder="0.00">
+            </div>
+            <div id="manualCapWrap" class="sm:col-span-2 bg-purple-50 border border-purple-200 rounded-lg p-2.5">
+              <label id="manualCapLabel" class="font-bold text-purple-800">Vốn đầu tư thực hiện trong Quý (Chỉ áp dụng kỳ Quý/6T/Năm)</label>
+              <input id="mCapRealized" type="number" step="0.01" class="w-full mt-1 border border-purple-300 rounded-lg px-2.5 py-1.5 bg-white" placeholder="0.00">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="font-semibold text-slate-700">Tên sản phẩm chính</label>
+              <input id="mProduct" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="VD: Cà phê nhân xuất khẩu">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Sản lượng thực hiện</label>
+              <input id="mProdQty" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Đơn vị tính</label>
+              <input id="mProdUnit" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="Tấn, Đôi, Lít, m3...">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Lao động trong nước</label>
+              <input id="mLaborVN" type="number" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0">
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700">Lao động nước ngoài</label>
+              <input id="mLaborNN" type="number" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="0">
+            </div>
+          </div>
+          <button onclick="addManualToPending()" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs py-2.5 rounded-lg shadow transition">Đưa vào Hàng chờ duyệt</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: PENDING QUEUE -->
+      <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">Hàng chờ Kiểm tra & Phê duyệt</h2>
+            <p class="text-xs text-slate-500">Kiểm tra khớp mã dự án trước khi ghi nhận vào dữ liệu tổng hợp</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="approveAllPendingReports()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Duyệt tất cả</button>
+            <button onclick="clearAllPendingReports()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">Xóa hàng chờ</button>
+          </div>
+        </div>
+        <div class="overflow-auto flex-1 mt-3 max-h-[560px]">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 uppercase text-[11px]">
+                <th class="py-2 px-2.5">Nguồn / File</th>
+                <th class="py-2 px-2.5">Khớp Dự án</th>
+                <th class="py-2 px-2.5 text-right">Doanh thu (Ước)</th>
+                <th class="py-2 px-2.5 text-right">XK / NK</th>
+                <th class="py-2 px-2.5 text-right">Nộp NS</th>
+                <th class="py-2 px-2.5 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="pendingTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: BÁO CÁO TỔNG HỢP DN THỨ CẤP (BIỂU 04.N.QLKKT) ==================== -->
+  <section id="tabPanel-3" class="hidden space-y-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnView04N" onclick="setTab3Mode('04N')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-700 text-white">Biểu số 04.N.QLKKT (Tổng hợp KCN - Chỉ tính DN Thứ cấp)</button>
+        <button id="btnViewDetail" onclick="setTab3Mode('DETAIL')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Bảng Chi tiết từng Doanh nghiệp Thứ cấp</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="exportTab3Excel()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm">Xuất Excel Báo cáo Thứ cấp</button>
+        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm">In Báo cáo (A4 Ngang)</button>
+      </div>
+    </div>
+
+    <div id="tab3ReportContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-x-auto"></div>
+  </section>
+
+  <!-- ==================== TAB 4: BÁO CÁO TỔNG HỢP DỰ ÁN HẠ TẦNG KCN ==================== -->
+  <section id="tabPanel-4" class="hidden space-y-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div>
+        <h2 id="tab4InfraHeading" class="text-base font-extrabold text-slate-800 uppercase">Báo cáo Tổng hợp Tình hình Hoạt động các Dự án Hạ tầng KCN</h2>
+        <p class="text-xs text-slate-500">Thống kê tách bạch riêng khối chủ đầu tư kinh doanh kết cấu hạ tầng KCN trên toàn tỉnh Lâm Đồng</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="exportTab4InfraExcel()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm">Xuất Excel Hạ tầng KCN</button>
+        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm">In Báo cáo Hạ tầng</button>
+      </div>
+    </div>
+
+    <div id="tab4InfraContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-x-auto"></div>
+  </section>
+
+</main>
+
+<!-- ==================== MODAL 1: NHẬP / SỬA SỐ LIỆU SXKD DOANH NGHIỆP ==================== -->
+<div id="metricsModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+    <div class="px-5 py-3.5 bg-blue-900 text-white flex items-center justify-between">
+      <div>
+        <div class="text-[11px] uppercase text-blue-200 font-semibold">Cập nhật Số liệu Báo cáo SXKD</div>
+        <h3 id="modalMetricsTitle" class="text-sm font-extrabold">Tên Doanh nghiệp</h3>
+      </div>
+      <button onclick="closeMetricsModal()" class="text-white/80 hover:text-white text-xl font-bold">&times;</button>
+    </div>
+    <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+      <input type="hidden" id="editMetricsProjectId">
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-wrap justify-between gap-2">
+        <span>Kỳ báo cáo: <b id="modalMetricsPeriod" class="text-blue-700"></b></span>
+        <span>Loại vốn: <b id="modalMetricsCapType"></b></span>
+        <span>KCN: <b id="modalMetricsKcn"></b></span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="font-semibold text-slate-700">Doanh thu thực hiện (Tỷ đồng)</label>
+          <input id="edRev" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="font-semibold text-blue-700">Ước Doanh thu tháng sau (Tỷ đồng)</label>
+          <input id="edRevNext" type="number" step="0.01" class="w-full mt-1 border border-blue-300 rounded-lg px-3 py-2 font-semibold text-blue-800">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Kim ngạch Xuất khẩu (Triệu USD)</label>
+          <input id="edExp" type="number" step="0.001" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="font-semibold text-emerald-700">Ước Xuất khẩu tháng sau (Triệu USD)</label>
+          <input id="edExpNext" type="number" step="0.001" class="w-full mt-1 border border-emerald-300 rounded-lg px-3 py-2 font-semibold text-emerald-800">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Kim ngạch Nhập khẩu (Triệu USD)</label>
+          <input id="edImp" type="number" step="0.001" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="font-semibold text-amber-700">Ước Nhập khẩu tháng sau (Triệu USD)</label>
+          <input id="edImpNext" type="number" step="0.001" class="w-full mt-1 border border-amber-300 rounded-lg px-3 py-2 font-semibold text-amber-800">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Nộp Ngân sách NN (Tỷ đồng)</label>
+          <input id="edTax" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="font-semibold text-indigo-700">Ước Nộp NS tháng sau (Tỷ đồng)</label>
+          <input id="edTaxNext" type="number" step="0.01" class="w-full mt-1 border border-indigo-300 rounded-lg px-3 py-2 font-semibold text-indigo-800">
+        </div>
+        <div id="modalCapRealizedBox" class="sm:col-span-2 bg-purple-50 border border-purple-200 rounded-lg p-3">
+          <label id="edCapRealizedLabel" class="font-bold text-purple-900">Vốn đầu tư thực hiện trong kỳ Quý</label>
+          <input id="edCapRealized" type="number" step="0.01" class="w-full mt-1 border border-purple-300 rounded-lg px-3 py-2 bg-white font-bold text-purple-900">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="font-semibold text-slate-700">Sản phẩm chính</label>
+          <input id="edProduct" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Sản lượng thực hiện</label>
+          <input id="edProdQty" type="number" step="0.01" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Đơn vị tính & Ước SL T.sau</label>
+          <div class="flex gap-2 mt-1">
+            <input id="edProdUnit" type="text" placeholder="Tấn, Đôi..." class="w-1/2 border border-slate-300 rounded-lg px-2.5 py-2">
+            <input id="edProdQtyNext" type="number" step="0.01" placeholder="Ước T.sau" class="w-1/2 border border-slate-300 rounded-lg px-2.5 py-2">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Lao động trong nước (Người)</label>
+          <input id="edLaborVN" type="number" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700">Lao động nước ngoài (Người)</label>
+          <input id="edLaborNN" type="number" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+      <button onclick="deleteCurrentMetrics()" class="text-xs font-semibold text-rose-600 hover:underline">Xóa số liệu kỳ này</button>
+      <div class="flex gap-2">
+        <button onclick="closeMetricsModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700">Hủy</button>
+        <button onclick="saveMetricsModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-600 text-white">Lưu Số liệu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL 2: CHỈNH SỬA THÔNG TIN DỰ ÁN / DOANH NGHIỆP ==================== -->
+<div id="projectModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden">
+    <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+      <h3 id="projectModalTitle" class="text-sm font-extrabold">Chỉnh sửa Thông tin Dự án & Doanh nghiệp</h3>
+      <button onclick="closeProjectModal()" class="text-white/80 hover:text-white text-xl font-bold">&times;</button>
+    </div>
+    <div class="p-5 space-y-3 text-xs">
+      <input type="hidden" id="editProjId">
+      <div>
+        <label class="font-bold text-slate-700">Tên Doanh nghiệp / Nhà đầu tư *</label>
+        <input id="pInvestor" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+      </div>
+      <div>
+        <label class="font-bold text-slate-700">Tên Dự án đầu tư *</label>
+        <input id="pProjectName" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="font-bold text-slate-700">Khu công nghiệp</label>
+          <select id="pKcn" onchange="autoMapRegionFromKcn()" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="KCN Phan Thiết I">KCN Phan Thiết I</option>
+            <option value="KCN Phan Thiết II">KCN Phan Thiết II</option>
+            <option value="KCN Hàm Kiệm I">KCN Hàm Kiệm I</option>
+            <option value="KCN Hàm Kiệm II">KCN Hàm Kiệm II</option>
+            <option value="KCN Sông Bình">KCN Sông Bình</option>
+            <option value="KCN Tân Đức">KCN Tân Đức</option>
+            <option value="KCN Lộc Sơn">KCN Lộc Sơn</option>
+            <option value="KCN Phú Hội">KCN Phú Hội</option>
+            <option value="KCN Tâm Thắng">KCN Tâm Thắng</option>
+            <option value="KCN Nhân Cơ">KCN Nhân Cơ</option>
+            <option value="Hạ tầng KCN">Hạ tầng KCN</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700">Khu vực</label>
+          <select id="pRegion" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="Phía Đông">Phía Đông</option>
+            <option value="Phía Trung tâm">Phía Trung tâm</option>
+            <option value="Phía Tây">Phía Tây</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="font-bold text-slate-700">Lô đất / Địa điểm thực hiện</label>
+        <input id="pAddress" type="text" class="w-full mt-1 border border-slate-300 rounded-lg px-3 py-2">
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="font-bold text-slate-700">Loại vốn</label>
+          <select id="pType" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <option value="DDI">DDI (Trong nước)</option>
+            <option value="FDI">FDI (Nước ngoài)</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700">Phân loại dự án</label>
+          <select id="pIsInfra" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <option value="0">Dự án thứ cấp</option>
+            <option value="1">Hạ tầng KCN</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700">Tình trạng HĐ</label>
+          <select id="pStatus" class="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <option value="Đang hoạt động">Đang hoạt động</option>
+            <option value="Đang triển khai">Đang triển khai</option>
+            <option value="Ngưng hoạt động">Ngưng hoạt động</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+      <div class="flex gap-2">
+        <button id="btnRestoreOrigProj" onclick="restoreOriginalProject()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200">↺ Khôi phục gốc</button>
+        <button id="btnDeleteProj" onclick="deleteProjectItem()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200">🗑 Xóa DA</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeProjectModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700">Đóng</button>
+        <button onclick="saveProjectModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-600 text-white">Lưu Thay đổi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MESSAGE BOX TOAST -->
+<div id="appToast" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3">
+  <span id="appToastText"></span>
+  <button onclick="document.getElementById('appToast').classList.add('hidden')" class="text-slate-400 hover:text-white font-bold">&times;</button>
+</div>
+
+<script>
+// ==================== 1. FULL 266 MASTER PROJECTS DATABASE ====================
+const RAW_MASTER_266 = [["DA-001","KCN Phan Thiết I","Phía Đông",0,"Đầu tư mở rộng nhà máy sản xuất tole tráng kẽm Trung Nguyên","Cty TNHH Thép Trung Nguyên","Lô 1/1 và 1/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-002","KCN Phan Thiết I","Phía Đông",0,"Nhà máy chế biến Bông Phan Thiết","Cty CP Bông Việt Nam","Lô 1/5 Đường số 1 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-003","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất giấy Kraft","Cty CP Bắc Mỹ","Lô 2/9 Đường số 2 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-004","KCN Phan Thiết I","Phía Đông",0,"Dự án sản xuất gạch và nhà xưởng, kho bãi cho thuê","Cty CP gạch Tuynel Phan Thiết","Lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-005","KCN Phan Thiết I","Phía Đông",0,"Công ty may Thuận Tiến giai đoạn 1","Cty LD may Thuận Tiến","Lô 2/15 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-006","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất nước đá viên tinh khiết","Cty TNHH SX-TM-DV An Bình","Lô 2/17 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-007","KCN Phan Thiết I","Phía Đông",0,"Dây chuyền mạ màu Đông Á","Cty TNHH Đông Á","Lô 2/6 Đường số 2 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-008","KCN Phan Thiết I","Phía Đông",0,"Xưởng gia công bao bì Thăng Long","Cty TNHH TM SX bao bì Thăng Long- Bình Thuận","Lô 2/13 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-009","KCN Phan Thiết I","Phía Đông",0,"Nhà máy chế biến thủy sản Nghison foods","Cty TNHH Hải Triều","Lô 2/6A và 2/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-010","KCN Phan Thiết I","Phía Đông",0,"Kinh doanh kho bãi bia, nước giải khát","Cty CP TM Sabeco Nam Trung Bộ","Lô 1/4 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-011","KCN Phan Thiết I","Phía Đông",0,"Trạm chiết nạp,lắp đặt đường ống khí hóa lỏng","Cty CP gas Long Sơn","Lô 3/4B Đường số 3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-012","KCN Phan Thiết I","Phía Đông",0,"Nhà máy chế biến gỗ XK Quản Trung","Cty CP chế biến gỗ XK Khải Hoàn","Lô 3/2 Đường số 3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-013","KCN Phan Thiết I","Phía Đông",0,"Nhà máy cán tole, xà gồ và sản xuất kinh doanh Plafond PVC","Công ty cổ phần tập đoàn Hoa Sen","Lô 4/1 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-014","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất bao bì Phú Nhuận","Cty CP in bao bì Phú Nhuận","Lô 3/4 và lô 4/5 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-015","KCN Phan Thiết I","Phía Đông",0,"Nhà máy chế biến gia nhiệt trái thanh long XK Đông Nam Việt","Cty TNHH XNK Rau quả Đông Nam Việt","Lô 2/8B KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-016","KCN Phan Thiết I","Phía Đông",0,"Phân xưởng sản xuất bao bì","Cty CP in và bao bì Bình Thuận","Lô 1/7 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-017","KCN Phan Thiết I","Phía Đông",0,"Đầu tư nhà máy sản xuất bao bì giấy Phú Nhuận công nghệ hiện đại","Cty CP in và bao bì Phú Nhuận","Lô 3/4 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-018","KCN Phan Thiết I","Phía Đông",0,"Sản xuất gạch Block","Cơ sở sản xuất gạch Block Sơn Tịnh","Lô 1/16 Đường số 1 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-019","KCN Phan Thiết I","Phía Đông",0,"Xưởng gia công sản xuất kính Thanh Bình","DNTN SX-DV-TM Thanh Bình","Nhà xưởng lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-020","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sx Silicat Bình Thuận","Cty CP VLXD Trường Thịnh","Lô 2/8A Đường số 2 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-021","KCN Phan Thiết I","Phía Đông",0,"Sản xuất,chế biến thanh long sấy khô","Cty CP Rau quả sấy 12B","Nhà xưởng lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-022","KCN Phan Thiết I","Phía Đông",0,"Phòng trưng bày và xưởng dịch vụ ô tô Bình Thuận Ford","Cty CP DV ô tô Bình Thuận","Nhà xưởng lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-023","KCN Phan Thiết I","Phía Đông",0,"Showroom 3S Hyundai Bình Thuận","Cty TNHH ô tô Ngọc Phương","Nhà xưởng lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-024","KCN Phan Thiết I","Phía Đông",0,"Nhà máy chế biến thuỷ hải sản Kỳ Lân","Cty CP Chế biến thuỷ hải sản Kỳ Lân","Số 14 Đường số 1 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-025","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất VLXD không nung","Cty TNHH Lâm Quang Đạt","Lô 2/4A Đường số 2 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-026","KCN Phan Thiết I","Phía Đông",0,"Phân xưởng In - Bao bì công nghệ mới","Cty CP in và bao bì Bình Thuận","Lô 2/2B Đường số 2 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-027","KCN Phan Thiết I","Phía Đông",0,"Chế biến nông sản; chăn nuôi, khai thác, chế biến yến sào","Cty Liên doanh Hòa Phú","1/17 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-028","KCN Phan Thiết I","Phía Đông",0,"Xây dựng nhà máy sản xuất phân bón hữu cơ tại KCN Phan Thiết","Cty TNHH Phân bón hữu cơ Greenfield","1/15 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-029","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất phụ tùng xe ô tô","Cty TNHH IST Việt Nam","2/2 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-030","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất giấy dính cao cấp xuất khẩu","C.ty CP Vật liệu tự dính Việt Nam","2/10 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-031","KCN Phan Thiết I","Phía Đông",0,"Sản xuất hệ thống giá đỡ đường ống và hệ thống kết cấu thép","C.ty TNHH Bernecker Việt Nam","2/4 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-032","KCN Phan Thiết I","Phía Đông",0,"Intersnack","Cty TNHH Điều Intersnack Việt Nam","1/9 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-033","KCN Phan Thiết I","Phía Đông",0,"Dự án sản xuất các sản phẩm tử giấy","Cty TNHH Nakagawa MFG Việt Nam","3/8 KCN Phan Thiết giai đoạn 1 và Lô 6/2A KCN Phan Thiết giai đoạn 2","FDI","Đang hoạt động"],["DA-034","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất sản phẩm gỗ trang trí nội thất và ngoài trời xuất khẩu","Cty TNHH Kim Đô","2/5, 2/7 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-035","KCN Phan Thiết I","Phía Đông",0,"Kho hàng KCN-C.ty TNHH Thủy hải sản Hai Wang","Cty TNHH Thủy hải sản Hai Wang","2/11 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-036","KCN Phan Thiết I","Phía Đông",0,"Dự án sản xuất bánh bột nhân hải sản","Cty TNHH Bex","Lô 2/1 Đường số 2 KCN Phan Thiết giai đoạn 1","FDI","Đang hoạt động"],["DA-037","KCN Phan Thiết I","Phía Đông",0,"Nhà máy sản xuất, gia công bao bì Thăng Long","Cty TNHH TM SX bao bì Thăng Long- Bình Thuận","Lô 1/6A Đường số 1 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-038","KCN Phan Thiết I","Phía Đông",0,"Phòng trưng bày và xưởng dịch vụ ô tô Mitsubishi Bình Thuận","Công ty CP Ô tô Bình Thuận","Nhà xưởng lô 4/3 KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-039","KCN Phan Thiết II","Phía Đông",0,"Dịch vụ kho bãi tổng hợp Trung Nguyên","Cty TNHH Thép Trung Nguyên","Lô 1/19 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-040","KCN Phan Thiết II","Phía Đông",0,"Chi nhánh nhà máy phân bón Khang Nông","Cty CP Khang Nông","Lô 6/13 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-041","KCN Phan Thiết II","Phía Đông",0,"Dự án phát triển sản phẩm giá trị gia tăng từ nấm và thảo dược Việt Nam","Cty TNHH Lavite","Lô 6/11 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-042","KCN Phan Thiết II","Phía Đông",0,"Nhà máy sản xuất kho bãi tổng hợp Nghi Sơn","Cty CP thực phẩm Nghi Sơn Bình Thuận","Lô 6/1, 6/3, 6/5 và một phần 6/7 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-043","KCN Phan Thiết II","Phía Đông",0,"Nhà xưởng xây sẵn cho thuê -Hà Phát","Cty TNHH SX&TM Chiến Thắng Hà Phát","Một phần 6/7 và một phần 6/9 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-044","KCN Phan Thiết II","Phía Đông",0,"Xưởng gia công bao bì","Cty TNHH TM XNK Phương Giang Bình Thuận","Lô 6/12 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-045","KCN Phan Thiết II","Phía Đông",0,"Đầu tư mở rộng nhà máy sản xuất bao bì giấy Phú Nhuận","Cty CP in và bao bì Phú Nhuận","Lô 6/18 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-046","KCN Phan Thiết II","Phía Đông",0,"Nhà máy sản xuất đá thạch anh nhân tạo","Cty TNHH đầu tư kinh doanh BĐS Phú Thịnh","Lô 6/9A Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-047","KCN Phan Thiết II","Phía Đông",0,"Xây dựng Trung tâm Thí nghiệm điện Bình Thuận","Chi nhánh Tổng Cty điện lực miền Nam TNHH- Cty thí nghiệm điện Miền Nam","Lô 6/2, Đường số 6 Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-048","KCN Phan Thiết II","Phía Đông",0,"DA chế biến thủy hải sản Trans Pacific","Cty TNHH Chế biến thủy hải sản Trans Pacific","Lô 6/6 KCN Phan Thiết giai đoạn 2","FDI","Đang hoạt động"],["DA-049","KCN Phan Thiết II","Phía Đông",0,"DA chế biến và XK trái cây","Cty TNHH XNK Trái cây Jin Guo Yuan (Việt Nam)","Lô 6/4 KCN Phan Thiết giai đoạn 2","FDI","Đang hoạt động"],["DA-050","KCN Hàm Kiệm I","Phía Đông",0,"Xưởng may Hiếu Tiên","Cty TNHH SXTM Hiếu Tiên","Lô C4-1 Đường N1 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-051","KCN Hàm Kiệm I","Phía Đông",0,"Chế biến nông sản và bảo quản đóng gói thanh long","Cty TNHH Thanh Long Thanh Đào","Lô C7-5, C7-6 Đường N4 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-052","KCN Hàm Kiệm I","Phía Đông",0,"Chế biến và bảo quản đóng gói quả thanh long","Cty TNHH XK Thanh long Việt","Lô C6-7 và một phần lô C6-8 Đường N4 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-053","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất bao bì","Cty TNHH Bao bì Nhất Kiến Bình Thuận","Lô C9-4, C9-5 Đường N1 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-054","KCN Hàm Kiệm I","Phía Đông",0,"Dự án chế biến nông sản","Cty TNHH Fine Fruit Asia","C7-5/1 KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-055","KCN Hàm Kiệm I","Phía Đông",0,"Chế biến và xuất khẩu rau quả","Cty TNHH Trái cây YuanXing Thâm Quyến","C7-3, C7-4 đường N KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-056","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất các loại bao bì bằng nhựa Chế biến và XK trái thanh long-Cty TNHH XNKYueLaiMei","Cty TNHH XNK YueLaiMei","C9-1/2 KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-057","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất rựu thanh long","Cty CP Thực phẩm Lotus Aroma","Lô C7-6/1 Đường N4, Khu công nghiệp Hàm Kiệm II","DDI","Đang hoạt động"],["DA-058","KCN Hàm Kiệm I","Phía Đông",0,"Dự án sản xuất và gia công vali, balo, túi xách - Zenpix","Cty TNHH ZENPIX Việt Nam","Lô C4-1 Đường N1, Khu công nghiệp Hàm Kiệm I","FDI","Đang hoạt động"],["DA-059","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy gia công nhôm","Công ty TNHH Sun Pim","Lô C6/9, Khu công nghiệp Hàm Kiệm I","FDI","Đang hoạt động"],["DA-060","KCN Hàm Kiệm I","Phía Đông",0,"Nhà xưởng - Nhà kho cho thuê Công ty TNHH TM Rồng Phương Bắc","Cty TNHH TM Rồng Phương Bắc","Địa điểm thực hiện dự án giai đoạn 1: Lô C7-6/2, C7-7, C7-8/1, Đường N4, KCN Hàm Kiệm I Địa điểm thực hiện dự án giai đoạn 2: Lô C7-8/2, C7-9/1, Đường N4, KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-061","KCN Hàm Kiệm I","Phía Đông",0,"Nhà kho, nhà xưởng cho thuê Hoàng Quân Bình Thuận","Cty CP TV-TM-DV địa ốc Hoàng Quân Bình Thuận","Lô C8 Đường D2 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-062","KCN Hàm Kiệm I","Phía Đông",0,"Dự án sản xuất kinh doanh thực phẩm","Cty CP Lavela","Lô C9-1 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-063","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất lưới Việt Bình Thuận","Công ty TNHH SXTM Lưới Việt Bình Thuận","Một phần lô C6-9 và một phần lô C6-10 Đường N4 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-064","KCN Hàm Kiệm I","Phía Đông",0,"Dự án sản xuất văn phòng phẩm Shiny Circle Việt Nam","Công ty TNHH Shiny Circle Việt Nam","Một phần Lô C5-3, Một phần Lô C5-9 và Lô C5-4,5,6,10,11,12 KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-065","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy Rad Tech Việt Nam","Công ty TNHH Rad Tech Việt Nam","Một phần Lô C6-12, đường N4, KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-066","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất gạch trang trí Novita","Công ty cổ phần sản xuất và thương mại gốm sứ Novita","Một phần Lô C1-2, Lô C1-3,4,5,6 Đường D4 N1, KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-067","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất giày thể thao Bình Thuận","Công ty TNHH Đại Hoa","Một phần Lô C4-1,2,8, Lô C4-3,4,5,6,9,10,12 đường N1 N2 D3 D4 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-068","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy chế biến đóng gói trái cây xuất khẩu","Công ty TNHH sản xuất thương mại xuất nhập khẩu Tín Thành Phát","Một phần Lô C7-9, một phần Lô C7-10 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-069","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất, lắp ráp thiết bị, romooc, xe chuyên dụng Asean","Công ty CP kỹ thuật chuyên dụng Asean","Lô C1-1 và một phần Lô C1-2 đường N5, D4 KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-070","KCN Hàm Kiệm I","Phía Đông",0,"Dự án nhà máy Fnano","Công ty TNHH Fnano","Một phần Lô C10, đường N5, Khu công nghiệp Hàm Kiệm I","DDI","Đang hoạt động"],["DA-071","KCN Hàm Kiệm I","Phía Đông",0,"Dự án chế biến và bảo quản các sản phẩm từ thịt Unavi","Công ty CP chế biến thuỷ sản Unavi","Một phần Lô C7-11 đường N4, KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-072","KCN Hàm Kiệm I","Phía Đông",0,"Nhà máy sản xuất lô cao su Phan Thiết","Công ty TNHH Hàn Việt Lô cao su Phan Thiết","Một phần Lô C6-11 và một phần Lô C6-12 Đường N4, KCN Hàm Kiệm I","FDI","Đang hoạt động"],["DA-073","KCN Hàm Kiệm II","Phía Đông",0,"Trạm chiết nạp LPG Bình Thuận","Cty TNHH MTV Dầu khí Thành phố HCM","Lô C3.21 Đường D5 và N1 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-074","KCN Hàm Kiệm II","Phía Đông",0,"Kho và trạm chiết nạp LPG Bình Thuận","Cty CP Kinh doanh khí miền Nam","Lô C3.20 Đường D5 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-075","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất giày dép Right Rich","Cty TNHH quốc tế Right Rich","C7-1 KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-076","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất, gia công nguyên phụ liệu giày dép Thành Vượng","Cty TNHH nguyên phụ liệu giày dép Thành Vượng","C7.28 Dường D3 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-077","KCN Hàm Kiệm II","Phía Đông",0,"Xưởng sản xuất, gia công nguyên phụ liệu giày Yuan Lin","Cty TNHH vật liệu giày Yuan Lin","C7-3 (xưởng số 3) KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-078","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sx dụng cụ và đồ dùng thể thao Phú Đỉnh","Cty TNHH Phú Đỉnh","Lô C7.5 Cụm C.7, Đường D.1 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-079","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất đinh vít các loại","Cty TNHH SHEH FUNG SCREWS Việt Nam","Lô C8.1 Cụm C8, Đường N8 Khu công nghiệp Hàm Kiệm II","FDI","Đang hoạt động"],["DA-080","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất Việt Nhất Bình Thuận","Công ty TNHH Việt Nhất Bình Thuận","Lô C1.5 Cụm C1 Đường D1 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-081","KCN Hàm Kiệm II","Phía Đông",0,"Kho hàng chứa sản phẩm điện, nước và nhà kho, nhà xưởng cho thuê","Công ty CP Thiết bị điện Phước Thạnh","Lô C7.22 Đường D3 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-082","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất nhôm AME","Cty TNHH AME ALUMINIUM","Lô C1.2-1 Cụm C1 Đường D1 KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-083","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất bao bì nhựa Thanh Thanh","Công ty Cổ phần nhựa Thanh Thanh","Lô C8.2-1 Đường D3 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-084","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất giày dép ARCS","Công ty Cổ phần ARCS","Lô C3.5, C3.6, một phần diện tích Lô C3.3, một phần diện tích Lô C3.4, Cụm C3 Đường D1 KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-085","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất nhựa Khải Doanh","Công ty Cổ phần Khải Doanh","Lô C3.1, C3.2, một phần diện tích Lô C3.3, một phần diện tích Lô C3.4, Cụm C3 Đường D1 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-086","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất bao bì giấy Huy Tường","Công ty Cổ phần Huy Tường","Lô C7.10, C7.11 Cụm C7 Đường D1, KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-087","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy may Bách An Khang","Công ty Cổ phần Bách An Khang","Lô C6.1 C6.2 C6.3 Đương D1, Cụm C6 KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-088","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất linh kiện cao su, nhựa và sắt ngành công nghiệp phụ trợ","Công ty TNHH xuất nhập khẩu RPSV BT","Lô C1.20, Cụm C1, Đường N8 , Khu công nghiệp Hàm Kiệm II","DDI","Đang hoạt động"],["DA-089","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy công nghiệp Neotek Việt Nam","Công ty TNHH Công nghiệp Neotek Việt Nam","Lô C1.7, C1.8, C1.9, C1.10, C1.11, C1.12 Cụm C1 Đường D1 KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-090","KCN Hàm Kiệm II","Phía Đông",0,"Đầu tư xây dựng nhà xưởng cho thuê","Công ty CP đầu tư Waterlink Global","Lô C2.1; C2.6, Cụm C2, khu công nghiệp Hàm Kiệm II","FDI","Đang hoạt động"],["DA-091","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy sản xuất nhựa Đồng Tâm","Công ty TNHH MTV Sản xuất Thương mại MTV nhựa Đồng Tâm","Lô C3.20-1 Cụm C3, Đường D5, KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-092","KCN Hàm Kiệm II","Phía Đông",0,"Nhà máy chế biến thực phẩm Lâm Đồng","Công ty cổ phần Chăn nuôi CP Việt Nam","Lô C1.3, C1.4 KCN Hàm Kiệm II","FDI","Đang hoạt động"],["DA-093","KCN Sông Bình","Phía Đông",0,"Nhà máy nghiền Zircon siêu mịn Sông Bình","Cty CP Khoáng sản Sông Bình","Lô B1, B2 KCN Sông Bình","DDI","Đang hoạt động"],["DA-094","KCN Sông Bình","Phía Đông",0,"Dự án đầu tư xây dựng nhà máy Pigment TiO2 Sông Bình","Công ty Cổ phần khoáng sản Sông Bình","Lô A7, A8, A14, A15 KCN Sông Bình","DDI","Đang hoạt động"],["DA-095","KCN Sông Bình","Phía Đông",0,"Dự án Nhà máy xỉ titan Sông Bình","Công ty Cổ phần titan dioxit Sông Bình","Lô A17 KCN Sông Bình","DDI","Đang hoạt động"],["DA-096","KCN Tân Đức","Phía Đông",0,"Nhà máy sản xuất ván sàn và các sản phẩm nội thất từ gỗ","Công ty TNHH Aurawood Bình Thuận","Lô B9 Đường N3 và D2 KCN Tân Đức","FDI","Đang hoạt động"],["DA-097","KCN Tân Đức","Phía Đông",0,"Nhà máy Nissho Astec Vietnam","Công ty THHH Nissho Astec Việt Nam","Lô B10 Đường D2 KCN Tân Đức","FDI","Đang hoạt động"],["DA-098","KCN Tân Đức","Phía Đông",0,"Dự án nhà xưởng cho thuê - Uni Tân Đức","Công ty CP Uni Tân Đức","Lô I1, I2 đường N1A; I3, I4 đường D4, KCN Tân Đức","DDI","Đang hoạt động"],["DA-099","KCN Tân Đức","Phía Đông",0,"Nhà máy Công ty TNHH Quốc tế HGL","Công ty TNHH công nghệ bao bì Hồng Quang Lợi","Lô H7, một phần lô H8, đường N1a, KCN Tân Đức","FDI","Đang hoạt động"],["DA-100","KCN Tân Đức","Phía Đông",0,"Nhà máy sản xuất vật liệu nội thất Công ty TNHH New Elements Việt Nam","Công ty TNHH New Elements Việt Nam","Lô G10, G11 tại Khu công nghiệp Tân Đức","FDI","Đang hoạt động"],["DA-101","KCN Tân Đức","Phía Đông",0,"Nhà máy sản xuất đồ nội thất Hằng Sâm","Công ty Hong Khong Hengyo International Limited","Lô đất số H4, H5, đường N1A, Khu công nghiệp Tân Đức","FDI","Đang hoạt động"],["DA-102","KCN Tân Đức","Phía Đông",0,"Dự án Nhà máy sản xuất đồ nội thất","Công ty TNHH Công nghiệp gỗ xinfa Việt Nam","Một phần lô H8; lô H9, H10 Khu công nghiệp Tân Đức","FDI","Đang hoạt động"],["DA-103","KCN Tân Đức","Phía Đông",0,"Nhà máy sản xuất trang phục lót xuất khẩu Quadrille Tân Đức","Công ty TNHH Quadrille Việt Nam","Lô đất số B6, Đường N3, Khu công nghiệp Tân Đức","FDI","Đang hoạt động"],["DA-104","KCN Tân Đức","Phía Đông",0,"Dự án Nhà máy sản xuất sản phẩm hạt Mellow Nut Tân Đức","Công ty TNHH Thương mại Nutx Asia Công ty TNHH TP Long An Việt Nam","Lô H4, KCN Tân Đức","FDI","Đang hoạt động"],["DA-105","KCN Tân Đức","Phía Đông",0,"Cụm nhà xưởng cho thuê giai đoạn 1 tại KCN Tân Đức","Công ty CP Sonadezi Bình Thuận","Một phần lô J1, J2, J3, J4 KCN Tân Đức","DDI","Đang hoạt động"],["DA-106","Hạ tầng KCN","Phía Đông",1,"Dự án đầu tư xây dựng và kinh doanh hạ tầng kỹ thuật Khu công nghiệp Phan Thiết, tỉnh Bình Thuận","Công ty Cổ phần VLXD&KS Bình Thuận","KCN Phan Thiết giai đoạn 1","DDI","Đang hoạt động"],["DA-107","Hạ tầng KCN","Phía Đông",1,"Xây dựng và kinh doanh hạ tầng kỹ thuật Khu công nghiệp Phan Thiết - Giai đoạn II","Công ty TNHH Thép Trung Nguyên","KCN Phan Thiết giai đoạn 2","DDI","Đang hoạt động"],["DA-108","Hạ tầng KCN","Phía Đông",1,"Xây dựng và kinh doanh hạ tầng kỹ thuật Khu công nghiệp Hàm Kiệm I","Công ty Cổ phần TV-TM-DV Địa Ốc Hoàng Quân Bình Thuận","KCN Hàm Kiệm I","DDI","Đang hoạt động"],["DA-109","Hạ tầng KCN","Phía Đông",1,"Xây dựng và kinh doanh hạ tầng kỹ thuật Khu công nghiệp Hàm Kiệm II - Bita's","Công ty Cổ phần Đầu tư Bình Tân","KCN Hàm Kiệm II","DDI","Đang hoạt động"],["DA-110","Hạ tầng KCN","Phía Đông",1,"Khu công nghiệp chế biến tập trung khoáng sản titan Sông Bình","Công ty Cổ phần Rạng Đông","KCN Sông Bình","DDI","Đang hoạt động"],["DA-111","Hạ tầng KCN","Phía Đông",1,"Đầu tư xây dựng và kinh doanh hạ tầng kỹ thuật Khu công nghiệp Tuy Phong","Công ty Cổ phần Tân Đại Tiền Bình Thuận","KCN Tuy Phong","DDI","Đang hoạt động"],["DA-112","Hạ tầng KCN","Phía Đông",1,"Đầu tư xây dựng và kinh doanh hạ tầng Khu công nghiệp Tân Đức, huyện Hàm Tân, tỉnh Bình Thuận","Công ty Cổ phần Sonadezi Bình Thuận","KCN Tân Đức","DDI","Đang hoạt động"],["DA-113","Hạ tầng KCN","Phía Đông",1,"Đầu tư xây dựng và kinh doanh kết cấu hạ tầng Khu công nghiệp Sơn Mỹ I, huyện Hàm Tân, tỉnh Bình Thuận","Công ty Cồ phần Đầu tư xây dựng và Kinh doanh kết cấu hạ tầng Khu công nghiệp Sơn Mỹ","KCN Sơn Mỹ I","DDI","Đang hoạt động"],["DA-114","Hạ tầng KCN","Phía Đông",1,"Đầu tư xxaay dựng và kinh doanh kết cấu haj tầng Khu công nghiệp Sơn Mỹ 2 giai đoạn 1","Công ty Cổ phần đầu tư và phát triển công nghiệp Đông Sài Gòn","KCN Sơn Mỹ II giai đoạn 1","DDI","Đang hoạt động"],["DA-115","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY CHẾ BIẾN CÀ PHÊ, CACAO XUẤT KHẨU","Công ty TNHH Thương Phầm Atlantic VN","Một phần CN1 và CX, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-116","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT SẢN PHẨM NHỰA","Công ty TNHH Lâm Nghiệp","Một phần lô CN4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-117","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT HÀNG MAY MẶC XUẤT KHẨU","Cty TNHH Merkava Việt Nam","Một phần lô CN4, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-118","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến cà phê hòa tan","Công ty TNHH Cà phê Midas","Lô HT14, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-119","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất và chế biến nấm mỡ","Công ty cổ phần YOSHIMOTO MUSHROOM Việt Nam","Một phần lô HT12, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-120","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà xưởng may mặc First Team Việt Nam","Công ty TNHH may mặc First Team Việt Nam","Một phần lô CN2, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-121","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT, BA LÔ, TÚI XÁCH VÀ HÀNG MAY MẶC","Cty TNHH Kanaan Bảo Lộc","1 phần Lô CN3, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-122","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy ấp trứng gà Khu công nghiệp Lộc Sơn","Công ty TNHH BDH","Lô HT 11, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-123","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT SỢI TƠ TẰM","MATSUMURA CO., LTD","một phần Lô CN7 và một phần Lô CN9, Khu công nghiệp Lộc Sơn","FDI","Đang hoạt động"],["DA-124","KCN Lộc Sơn","Phía Trung tâm",0,"CÔNG TY TNHH ETOILE DU MATIN","Công ty Semo Vina","Một phần Lô CN7, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-125","KCN Lộc Sơn","Phía Trung tâm",0,"Cửa hàng xăng dầu số 25","Cty xăng dầu Lâm Đồng","Cây xăng, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-126","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy dệt lụa tơ tằm","Cty cổ phần tơ lụa Đông Lâm","Một phần lô CN2, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-127","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất Kaolin và Diatomit","Công ty TNHH MTV Động Lực","Lô HT10, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-128","KCN Lộc Sơn","Phía Trung tâm",0,"Mua bán chế biến cà phê xuất khẩu","Công ty TNHH Tuấn Hương Bản","Một phần CN2, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-129","KCN Lộc Sơn","Phía Trung tâm",0,"Trung tâm tinh chế và đấu trộn trà","Công ty TNHH Sản xuất và Thương mại TCB","Một phần lô CN4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-130","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất gạch bê tông nhẹ","Công ty CP VLXD Vĩnh Đức (Dự án 1)","Lô CC3 (CNC 1), KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-131","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất Basalt và Granite","Công ty CP Đá Lam Đồng","Một phần lô CN3, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-132","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến cà phê xuất khẩu","Công ty CP Golden Coffee","Một phần lô CN2, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-133","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất gạch Tuynen Intimex","Công ty CP tập đoàn Intimex","Lô HT 4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-134","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến cà phê xuất khẩu Intimex Bảo Lộc","Công ty CP Intimex Bảo Lộc","Lô CN4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-135","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy khai thác và chế biến đá tự nhiên","Công ty CP Phú Lộc Sơn","Một phần lô HT12, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-136","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất phân bón tổng hợp","Công ty TNHH Đông Dương","1 phần Lô HT3, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-137","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất phân bón Tân Thành Nam","Công ty TNHH XNK Tân Thành Nam","Một phần lô HT12 và CN14, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-138","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy cấp nước KCN","Công ty CP Thiên Hòa an","","DDI","Đang hoạt động"],["DA-139","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy Bia Sài Gòn - Lâm Đồng","Công ty CP Bia Sài Gòn- Lâm Đồng","Lô CN5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-140","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất gạch nung theo công nghệ Tuynel cải tiến","Công ty CP CN Xanh Lộc Châu","1 phần Lô CN 11, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-141","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất gia công chế biến Trà Nai Vàng","Công ty TNHH Trà Nai Vàng","Một phần lô CN7, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-142","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất bao bì thùng carton, may mặc, ba lo, túi xách xuất khẩu","Công ty TNHH Hucha Vina","Một phần lô CN3, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-143","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà may Việt Thảo Nhiên","Công ty TNHH Việt Thảo Nhiên","Một phần lô CN7, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-144","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất, phối trộn phân bón - Công ty TNHH Việt Thái Hàn","Công ty TNHH Việt Thái Hàn","Lô CN13, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-145","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến cà phê Tobe Bảo Lộc","Công ty TNHH Tobe Bảo Lộc","Một phần lô CN9, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-146","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến Chè Thành Ngọc","Công ty CP Chè Thành Ngọc","1 phần Lô CN3, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-147","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất tơ lụa Minh Châu","Công ty TNHH Minh Châu","Lô HT2, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-148","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến cà phê sấy lạnh và đóng gói nông sản thực phẩm","Công ty TNHH Lucas Food","Một phần lô CN9, KCN Lộc Sơn","FDI","Đang hoạt động"],["DA-149","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất thuốc và thức ăn chăn nuôi","Công ty TNHH Tập đoàn High Tech Pharma","Một phần lô CN6 , KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-150","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy TC-EMG","Công ty CP Công nghệ Trung Cường EMG","1 phần Lô CN7, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-151","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất cấu kiện bê tông Quốc Vương","Công ty CP Cấu kiện Bê tông Quốc Vương","Một phần lô CN11, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-152","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy cán kéo định hình kim loại Vinasolar","Công ty CP Vinasolar Bảo Lộc","Một phần lô CN6, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-153","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất, chế biến nông sản và rượu trái cây","Công ty CP Phú Quý Gia Bảo Lộc","Một phần lô HT1, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-154","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất đồ gỗ mỹ nghệ","Công ty TNHH SXTM -DV- XNK Huệ Thành Phát","Lô HT8, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-155","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến rau củ quả B'Laofood","Công ty CP B'Laofood","1 phần Lô CN4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-156","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy bê tông nhựa nóng, bê tông thương phẩm, các cấu kiện bê tông đúc sẵn","Công ty TNH Cuộc sống Viêt House","Một phần lô HT9, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-157","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất gạch Tuynel","Công ty CP Gạch Tuynel Bảo Lộc","Lô HT4, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-158","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất Trà Bảo Lộc VN","Công ty TNHH Bảo Lộc VN","Một phần Lô CN7, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-159","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy Tôn thép Vạn phúc","Công ty TNHH SXTM DV Mạnh Trường Thắng","Lô CN13 và 1 phần CN9, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-160","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất bao bì thùng giấy Carton","Công ty TNHH TM DV XNK Nông sản Gia Nguyễn","Một phần lô HT3, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-161","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến mật ong","Công ty TNHH XNK Tasabee","Một phần lô CN7 và CN9, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-162","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất cấu kiện cơ khí, kệ thép và kết cấu thép","Công ty TNHH Sản xuất và Thương mại KNK","Một phần lô CN9, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-163","KCN Lộc Sơn","Phía Trung tâm",0,"Trạm trộn bê tông thương phẩm LBM Lộc Sơn","Công ty TNHH MTV LBM Lộc Sơn","Một phần lô HT5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-164","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến nông sản","Công ty TNHH XNK Cát Anh","Một phần lô CN2, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-165","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến mật ong Phong Sơn","Công ty TNHH Phong Sơn","Một phần lô HT5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-166","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất trà và cà phê pha chế","Công ty TNHH Chè Bắc Thái Nam","Một phần lô HT5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-167","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất Trà Phước Lộc","Công ty TNHH Trà Phước Lộc","Một phần lô HT5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-168","KCN Lộc Sơn","Phía Trung tâm",0,"Xây dựng nhà máy chế biến nông lâm sản xuất khẩu","Công ty TNHH Vũ Hải","Một phần lô HT5, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-169","KCN Lộc Sơn","Phía Trung tâm",0,"Chi nhánh Công ty TNHH may thương mại Thanh Trình","Công ty TNHH Thanh Trình","Một phần Lô CN7, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-170","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất hàng may mặc Bảo Lộc Bảo Lợi Việt Nam","Công ty TNHH May mặc Bảo Lộc Bảo Lợi Việt Nam","Một phần lô CN6, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-171","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất thức ăn chăn nuôi và thủy sản","Công ty TNHH Thiên Trường Group","Một phần Lô HT12, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-172","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy sản xuất rượu Công nghiệp","Công ty TNHH Phát Triển Đại Bình","Một phần Lô HT9, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-173","KCN Lộc Sơn","Phía Trung tâm",0,"NHÀ MÁY SƠ CHẾ, ĐÓNG GÓI NÔNG SẢN","CÔNG TY TNHH NÔNG SẢN THANH VÂN","Một phần Lô CN6, KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-174","KCN Lộc Sơn","Phía Trung tâm",0,"Nhà máy chế biến tơ lụa","Công ty Cổ phần Tơ lụa Hà Bảo Bảo Lộc","Một phần Lô CN7 KCN Lộc Sơn","DDI","Đang hoạt động"],["DA-175","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến nông, hải sản xuất khẩu","Công ty TNHH Cung ứng NN Lâm Đồng","Lô BII-2; BII-4 KCN Phú Hội","DDI","Đang hoạt động"],["DA-176","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT CÁC SẢN PHẨM NHỰA PE","Công ty TNHH Appollo Việt Nam","Lô C-2 KCN Phú Hội","FDI","Đang hoạt động"],["DA-177","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến cà phê hòa tan","Cty TNHH B&V cà phê Việt Nam","Lô BII-6,8,10 KCN Phú Hội","FDI","Đang hoạt động"],["DA-178","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy nhuộm len, chỉ vải, sản xuất tất, áo len, ống nhựa cuộn chỉ","Cty TNHH Dệt may & vớ APEX","Lô D-1, D-2, D-3 KCN Phú Hội","FDI","Đang hoạt động"],["DA-179","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy thu mua, chế biến và xuất khẩu cà phê","Công ty TNHH TP Atlantic Việt Nam","Lô BI-6,7,9,10 KCN Phú Hội","FDI","Đang hoạt động"],["DA-180","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất nông sản sấy khô và cấp đông xuất khẩu","CÔNG TY TNHH UNITED FOODS","Lô E-9 KCN Phú Hội","FDI","Đang hoạt động"],["DA-181","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SƠ CHẾ, CHẾ BIẾN CÀ PHÊ NHÂN TẠI LÂM ĐỒNG","Công ty TNHH Mercafe Agri Products Inc.","Lô D-1, D-5, C-4 KCN Phú Hội","FDI","Đang hoạt động"],["DA-182","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT TƠ VÀ DỆT LỤA TƠ TẰM VIỆT NAM","Công ty TNHH Sunfeel Việt Nam","Lô C-6, C-8, C-5 KCN Phú Hội","FDI","Đang hoạt động"],["DA-183","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy rượu vang","Công ty TNHH VMV Châu Á","Lô BI-13; BI-14 KCN Phú Hội","FDI","Đang hoạt động"],["DA-184","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT VÀ CHẾ BIẾN NÔNG SẢN XUẤT KHẨU AGRIEX","Công ty TNHH Agriex","Lô E-3, BI-5 KCN Phú Hội","FDI","Đang hoạt động"],["DA-185","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy cán thép định hình","Công ty TNHH TM – DV – SX Kohama","Lô C-1, C-3 KCN Phú Hội","DDI","Đang hoạt động"],["DA-186","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY GIẤY CÔNG NGHIỆP TÂN PHÁT","Cty TNHH SX & TM Tân Phát","Lô E-1, E-2 KCN Phú Hội","DDI","Đang hoạt động"],["DA-187","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY CẮT TẠO DÁNG - HOÀN THIỆN ĐÁ","Công ty TNHH sản xuất vật liệu xây dựng Đức Đạt","Lô F-2 KCN Phú Hội","DDI","Đang hoạt động"],["DA-188","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến nông sản","Công ty CP Nông nghiệp kỹ thuật cao OSAKA","Lô F-3 KCN Phú Hội","FDI","Đang hoạt động"],["DA-189","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến gỗ","Cty TNHH Hà Gia Phát","Lô E-5, E-6 KCN Phú Hội","DDI","Đang hoạt động"],["DA-190","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất vật liệu xậy dựng","Cty CP Đtư & Thương Mại DIC","Lô E-10 KCN Phú Hội","DDI","Đang hoạt động"],["DA-191","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất kính cường lực","Cty TNHH kính hoàng hưng","Lô BI-12 KCN Phú Hội","DDI","Đang hoạt động"],["DA-192","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất thuốc và thực phẩm chức năng","Cty CP Dược Lâm Đồng","Lô BII-1,3,5 KCN Phú Hội","DDI","Đang hoạt động"],["DA-193","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất hàng gỗ trang trí nội thất","Cty TNHH KTCB Lâm Sản Đà Lạt","Lô CX4 KCN Phú Hội","DDI","Đang hoạt động"],["DA-194","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY GIA CÔNG, ĐÓNG GÓI VÀ KINH DOANH PHÂN BÓN NHẬP KHẨU, PHÂN BÓN LÁ, CHẾ PHẨM VI SINH.","Công ty Cổ phần Nicotex","Lô E-8 KCN Phú Hội","DDI","Đang hoạt động"],["DA-195","KCN Phú Hội","Phía Trung tâm",0,"Kho chứa và trạm chiết nạp Khí hoá lỏng","CÔNG TY TNHH KHÍ HÓA LỎNG VIỆT NAM - VT GAS","Lô BI-11 KCN Phú Hội","DDI","Đang hoạt động"],["DA-196","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến chanh dây cô đặc","Công ty TNHH TM & DV Trường Hoàng Lâm Đồng","Lô BI-1,2,3,4 KCN Phú Hội","DDI","Đang hoạt động"],["DA-197","KCN Phú Hội","Phía Trung tâm",0,"Cấp nước khu công nghiệp Phú Hội","Công ty cổ phần cấp thoát nước và xây dựng Đức Trọng","Lô C-7 KCN Phú Hội","DDI","Đang hoạt động"],["DA-198","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY CHẾ BIẾN NÔNG SẢN HIKARI ĐÀ LẠT","Công ty CP Hikari Đà Lạt","Lô BI-12 KCN Phú Hội","FDI","Đang hoạt động"],["DA-199","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất phân bón hữu cơ vi sinh Oneway - Bio organic","Công ty cổ phần phân bón Oneway Bio-organic","Lô C-7 KCN Phú Hội","DDI","Đang hoạt động"],["DA-200","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy chế biến nông sản Trình Nhi","Công ty cổ phần đầu tư và sản xuất nông sản Trình Nhi","Lô F-2 KCN Phú Hội","DDI","Đang hoạt động"],["DA-201","KCN Phú Hội","Phía Trung tâm",0,"DỰ ÁN NHÀ MÁY SẢN XUẤT DƯỢC PHẨM NANOGEN LÂM ĐỒNG","Cty TNHH Sản xuất Dược phẩm NANOGEN Lâm Đồng","Lô BII-11,12,13,14 KCN Phú Hội","FDI","Đang hoạt động"],["DA-202","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất bê tông gạch không nung","Công ty TNHH Thiên Định","Lô F-5 KCN Phú Hội","DDI","Đang hoạt động"],["DA-203","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY ĐÓNG CHAI RƯỢU VANG VÀ SẢN XUẤT NƯỚC TRÁI CÂY","CÔNG TY CỔ PHẦN PREMIUM SPIRITS FACTORY","Lô E-4 KCN Phú Hội","FDI","Đang hoạt động"],["DA-204","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY CHẾ BIẾN THỰC PHẨM CHEESE 4PS","CÔNG TY CỔ PHẦN CHEESE 4PS","Lô BI-8 KCN Phú Hội","FDI","Đang hoạt động"],["DA-205","KCN Phú Hội","Phía Trung tâm",0,"Nhà máy sản xuất Giấy Trường Phát Tâm","Công ty TNHH Trường Phát Tâm","Lô C-5 KCN Phú Hội","DDI","Đang hoạt động"],["DA-206","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY CHẾ BIẾN NÔNG SẢN THIÊN HÀ","CÔNG TY TNHH THIÊN HÀ","Lô E-11 KCN Phú Hội","DDI","Đang hoạt động"],["DA-207","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT VẬT LIỆU XÂY DỰNG VÀ CHO THUÊ KHO, NHÀ XƯỞNG TRUNG TÂY NGUYÊN","CÔNG TY TNHH TRUNG TÂY NGUYÊN PHÚ HỘI","Lô D-2 KCN Phú Hội","DDI","Đang hoạt động"],["DA-208","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT BÊ TÔNG THƯƠNG PHẨM VÀ VẬT LIỆU XÂY DỰNG","Công ty CP Xây dựng Gia Hiệp Phát","Một phần diện tích lô C-4-KCN KCN Phú Hội","DDI","Đang hoạt động"],["DA-209","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY RANG – XAY CHẾ BIẾN CÀ PHÊ QUỐC LỘC","Công ty TNHH Quốc Lộc - Đà Lạt tự nhiên","Lô F6 KCN Phú Hội","DDI","Đang hoạt động"],["DA-210","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY PHÂN BÓN YÊN TÂM","Công ty TNHH MTV Yên Tâm","Một phần diện tích Lô C-2-KCN Phú Hội","DDI","Đang hoạt động"],["DA-211","KCN Phú Hội","Phía Trung tâm",0,"NHÀ MÁY SẢN XUẤT, CHẾ BIẾN NÔNG SẢN VÀ CHO THUÊ KHO, NHÀ XƯỞNG MINH NGUYÊN","CÔNG TY TNHH TM DV MINH NGUYÊN","Lô F6 KCN Phú Hội","DDI","Đang hoạt động"],["DA-212","Hạ tầng KCN","Phía Trung tâm",1,"KCN Lộc Sơn - Phú Hội","Công ty phát triển hạ tầng KCN Lộc Sơn - Phú Hội","KCN Lộc Sơn - Phú Hội","DDI","Đang hoạt động"],["DA-213","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến Bông Tâm Thắng","Công ty cổ phần Bông Tây Nguyên","Lô CN 1-5 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-214","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến gỗ xuất khẩu","Công ty cổ phần chế biến gỗ xuát khẩu Hưng Thịnh","Lô CN 1-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-215","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến nông sản xuất khẩu","Công ty cổ phần Pagoda Việt Nam","Lô CN 1-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-216","KCN Tâm Thắng","Phía Tây",0,"Trạm viễn thông KCN Tâm Thắng","Công ty Viễn Thông Đắk Nông","Lô D1-3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-217","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất các sản phẩm inox, nhựa và đồ gia dụng; cửa hàng trưng bày sản phẩm","Công ty TNHH Tân Á Đại Thành Đắk Nông","Lô CN 9-1, lô P KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-218","KCN Tâm Thắng","Phía Tây",0,"Xưởng sang chiết ga","Công ty TNHH MTV Ga Phụng Đắk Nông","Lô CN 4-3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-219","KCN Tâm Thắng","Phía Tây",0,"Phòng giao dịch Đắk Nông","Ngân hàng TMCP Sài gòn Thương Tín","Lô D1-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-220","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất cà phê chất lượng cao","Công ty cổ phần Intimex Đắk Nông","Lô CN1-3,4 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-221","KCN Tâm Thắng","Phía Tây",0,"Xưởng cơ khí lắp ráp ô tô và xe, máy phục vụ công nông nghiệp","Công ty TNHH Thương mại và Dịch vụ Năm Châu Duy Nhất","Lô CN 10-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-222","KCN Tâm Thắng","Phía Tây",0,"Xưởng saản xuất máy phát điện","Công ty TNHH MTV xe cơ giới An Tâm","Lô D2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-223","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất bê tông đúc sẵn","Công ty TNHH MTV Năng lượng 504","Lô CN13-3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-224","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất phân vi sinh","Công ty TNHH SX TM và Dịch vụ Xanh Đồng","Lô CN 14 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-225","KCN Tâm Thắng","Phía Tây",0,"Xưởng sản xuất bồn chứa và ống nước","Công ty TNHH SX TM CNR Tây Nguyên","Lô CN 9-1, KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-226","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến gỗ xuất khẩu","Công ty cổ phần chế biến gỗ Hoa Lan","Lô CN 13-4 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-227","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến viên nén","Công ty TNHH ASIA ASSOCIATES","Lô CN 8-3 KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-228","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất các loại than sạch","ông ty TNHH An Toàn Phát","Lô CN 8-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-229","KCN Tâm Thắng","Phía Tây",0,"Bưu điện KCN Tâm Thắng","Bưu điện Đắk Nông","Lô D1-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-230","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến nông sản xuất khẩu","Công ty TNHH SXNN Lai Hưng","Lô CN 12-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-231","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất gạch không nung và bê tông thương phẩm","Công ty TNHH sản xuất - Thương mại Thiên vũ Đắk Nông","Lô CN 13-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-232","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất ván dán","Công ty cổ phần ván công nghệ cao Bison","Lô CN 16-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-233","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biên nông sản thực phẩm","Công ty cổ phần chế biến nông sản Thái An","Lô CN 6-1, 2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-234","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất than","Công ty TNHH An Thái Black Gold","Lô CN 18 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-235","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất ván lạng","Công ty TNHH Vinh Phượng","Lô CN 8-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-236","KCN Tâm Thắng","Phía Tây",0,"Xưởng tái chế cao su đã qua sử dụng","Công ty TNHH dầu FO Tây Nguyên","Lô CN 19-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-237","KCN Tâm Thắng","Phía Tây",0,"Trung tâm dịch vụ thương mại KCN","Công ty TNHH An Phát Đắk Nông","Lô D4 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-238","KCN Tâm Thắng","Phía Tây",0,"Sản xuất các loại nấm","Công ty TNHH MTV sản xuất nấm công nghệ cao","Lô CN 6-3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-239","KCN Tâm Thắng","Phía Tây",0,"Nhà máy kéo rút sắt, tráng phủ kim loại Ngọc Mỹ Kim","Công ty TNHH MTV SX & TM Ngọc Mỹ Kim","Lô CN 13-6 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-240","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất bao bì Đại Lục Tây Nguyên","Công ty cổ phần bao bì Đại Lục","Lô CN 17 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-241","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất phân bón Đức Giang Đắk Nông","Công ty TNHH MTV Đức Giang Đắk Nông","Lô CN16-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-242","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất viên nén","Công ty TNHH MTV SX-TM-XNK Cao Lâm","Lô X7 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-243","KCN Tâm Thắng","Phía Tây",0,"Show trưng bày sản phẩm Tân Á Đại Thành","Công ty cổ phần kim khí và gia dụng Tân Á Đại Thành","Lô D3-3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-244","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất cà phê hòa tan chất lượng cao","Công ty cổ phần Fine Rosbusta Việt Nam","Lô X3 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-245","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất cồn Tây Nguyên Xanh","Công ty TNHH MTV Tây Nguyên Xanh","Lô CN5, CN15 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-246","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất than","Công ty TNHH MTV VN Li Shi Da","Lô X6 KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-247","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất tấm Plastic","Công ty TNHH Thuận Tiến","Lô CN 13-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-248","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất chế biến nông sản","Công ty TNHH MTV Công nghệ A&M","Lô CN12-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-249","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất trái cây đông lạnh","Công ty TNHH Vinh Thành Công","Lô CN 12-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-250","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến nông sản CNC","Công ty cổ phần thực phẩm Dalac","Lô CN1-6 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-251","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất nhiên liệu rắn sinh học Đắk Nông","Công ty cổ phần năng lượng Tây Nguyên","Một phần Lô CN 3A 3B KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-252","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến khoai lang cắt lát đông lạnh","Công ty SeJin F&S INC","Lô CN 11 KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-253","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến thực ăn chăn nuôi","Công ty TNHH Highland star","Lô CN15 KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-254","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biêến nông sản","Công ty cổ phần hữu cơ An Phú","Lô CN 2-3 4-1 4-2 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-255","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất ống nhựa","Công ty TNHH SX DV TM XK Nông Lâm Tây Nguyên","Lô CN 4-5 4-4 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-256","KCN Tâm Thắng","Phía Tây",0,"Nhà máy xuất khẩu nông sản","DCO GLOBAL INVESTMENT CO., PTE. LTD","NP lô 3A 3B KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-257","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất ống nhựa","Công ty TNHH MTV Nhựa Stroman Lâm Đồng","Lô CN10-1, CN10 KCN Tâm Thắng","FDI","Đang hoạt động"],["DA-258","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất các sản phẩm nông lâm sản","Công ty TNHH Hoa Thịnh Phát Tây Nguyên","Một phần Lô CN 3A 3B KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-259","KCN Tâm Thắng","Phía Tây",0,"Nhà máy sản xuất bao bì Xuân Việt","CÔNG TY CỔ PHẦN THƯƠNG MẠI SẢN XUẤT GIẤY VÀ BAO BÌ XUÂN VIỆT","thửa đất CN2-2 thuộc lô CN2, Khu công nghiệp Tâm Thắng, xã Cư Jút, tỉnh Lâm Đồng, Việt Nam","DDI","Đang hoạt động"],["DA-260","KCN Tâm Thắng","Phía Tây",0,"Xưởng sản xuất ống nhựa Quang Trung","Cơ sở sản xuất ống nhựa Quang Trung","CN2-1 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-261","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến nông sản","Công ty TNHH MTV TM-DV A.S Group Tây Nguyên","CN13-5 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-262","KCN Tâm Thắng","Phía Tây",0,"Nhà máy chế biến dầu bơ chất lượng cao xuất khẩu","Công ty TNHH LV Nông nghiệp Lâm Đồng","CN1-5 KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-263","KCN Nhân Cơ","Phía Tây",0,"Nhà máy điện phân nhôm Đắk Nông","Công ty TNHH Luyện Kim Trần Hồng Quân","KCN Nhân cơ","DDI","Đang hoạt động"],["DA-264","Hạ tầng KCN","Phía Tây",1,"KCN Tâm Thắng","Công ty phát triển hạ tầng KCN Tâm Thắng","KCN Tâm Thắng","DDI","Đang hoạt động"],["DA-265","Hạ tầng KCN","Phía Tây",1,"KCN Nhân Cơ","Ban Quản lý đầu tư xây dựng số 3 tỉnh Lâm Đồng","KCN Nhân Cơ","DDI","Đang hoạt động"],["DA-266","Hạ tầng KCN","Phía Tây",1,"KCN Nhân Cơ 2","Công ty CP Capella Quảng Nam","KCN Nhân Cơ 2","DDI","Đang hoạt động"]];
+
+const DEFAULT_PROJECTS = RAW_MASTER_266.map(r => ({
+  id: r[0],
+  kcn: r[1],
+  region: r[2],
+  isInfra: r[3] === 1,
+  projectName: r[4],
+  investor: r[5],
+  address: r[6],
+  type: r[7],
+  status: r[8]
+}));
+
+let projects = JSON.parse(localStorage.getItem('ld_kcn_projects_266_2027_v2') || 'null');
+if (!projects || !Array.isArray(projects) || projects.length === 0) {
+  projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+  localStorage.setItem('ld_kcn_projects_266_2027_v2', JSON.stringify(projects));
+}
+
+// Approved reports keyed by period -> projectId -> metrics
+let reportsByPeriod = JSON.parse(localStorage.getItem('ld_kcn_reports_266_2027_v2') || '{}');
+let pendingQueue = [];
+let currentSubFilter = 'ALL';
+let tab3Mode = '04N';
+let fdiDdiChartInstance = null;
+
+function showToast(msg) {
+  const box = document.getElementById('appToast');
+  document.getElementById('appToastText').textContent = msg;
+  box.classList.remove('hidden');
+  clearTimeout(box._timer);
+  box._timer = setTimeout(() => box.classList.add('hidden'), 4500);
+}
+
+function saveProjectsStorage() {
+  localStorage.setItem('ld_kcn_projects_266_2027_v2', JSON.stringify(projects));
+}
+function saveReportsStorage() {
+  localStorage.setItem('ld_kcn_reports_266_2027_v2', JSON.stringify(reportsByPeriod));
+}
+
+function isQuarterlyOrAnnual(period) {
+  return period.includes('-Q') || period.includes('-6M') || period.includes('-Y');
+}
+
+function fmtNum(n, dec = 2) {
+  if (n === null || n === undefined || isNaN(n)) return '0,00';
+  return Number(n).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function fmtInt(n) {
+  if (!n || isNaN(n)) return '0';
+  return Math.round(Number(n)).toLocaleString('vi-VN');
+}
+
+// ==================== 2. SAMPLE DATA GENERATOR ====================
+function loadSampleData(notify = false) {
+  const sampleM01 = {
+    'DA-001': { rev: 112.5, revNext: 120.0, exp: 1.45, expNext: 1.60, imp: 2.10, impNext: 2.25, tax: 3.40, taxNext: 3.65, capRealized: 0, product: 'Tole tráng kẽm & Tole lạnh', prodQty: 4200, prodUnit: 'Tấn', prodQtyNext: 4500, laborVN: 145, laborNN: 0 },
+    'DA-013': { rev: 138.5, revNext: 145.0, exp: 1.85, expNext: 2.00, imp: 3.40, impNext: 3.60, tax: 4.15, taxNext: 4.35, capRealized: 0, product: 'Tole mạ màu & Xà gồ thép', prodQty: 5200, prodUnit: 'Tấn', prodQtyNext: 5450, laborVN: 112, laborNN: 0 },
+    'DA-032': { rev: 246.8, revNext: 260.0, exp: 9.85, expNext: 10.40, imp: 3.90, impNext: 4.15, tax: 7.45, taxNext: 7.90, capRealized: 0, product: 'Nhân hạt điều rang muối xuất khẩu', prodQty: 1420, prodUnit: 'Tấn', prodQtyNext: 1510, laborVN: 345, laborNN: 4 },
+    'DA-052': { rev: 68.2, revNext: 74.5, exp: 2.70, expNext: 2.95, imp: 0.30, impNext: 0.35, tax: 1.40, taxNext: 1.55, capRealized: 0, product: 'Thanh long tươi & sấy dẻo XK', prodQty: 1950, prodUnit: 'Tấn', prodQtyNext: 2120, laborVN: 135, laborNN: 0 },
+    'DA-075': { rev: 228.0, revNext: 242.5, exp: 9.10, expNext: 9.65, imp: 4.85, impNext: 5.10, tax: 6.80, taxNext: 7.20, capRealized: 0, product: 'Giày thể thao xuất khẩu', prodQty: 485000, prodUnit: 'Đôi', prodQtyNext: 515000, laborVN: 1680, laborNN: 22 },
+    'DA-084': { rev: 118.9, revNext: 125.0, exp: 4.72, expNext: 4.95, imp: 2.15, impNext: 2.25, tax: 3.10, taxNext: 3.30, capRealized: 0, product: 'Giày thể thao xuất khẩu', prodQty: 260000, prodUnit: 'Đôi', prodQtyNext: 275000, laborVN: 920, laborNN: 12 },
+    'DA-093': { rev: 154.0, revNext: 165.0, exp: 4.20, expNext: 4.50, imp: 1.75, impNext: 1.90, tax: 5.10, taxNext: 5.45, capRealized: 0, product: 'Bột Zircon siêu mịn & Xỉ Titan', prodQty: 2150, prodUnit: 'Tấn', prodQtyNext: 2300, laborVN: 260, laborNN: 6 },
+    'DA-097': { rev: 61.5, revNext: 65.0, exp: 2.45, expNext: 2.60, imp: 0.95, impNext: 1.05, tax: 1.35, taxNext: 1.45, capRealized: 0, product: 'Ván sàn gỗ & Nội thất gỗ XK', prodQty: 4200, prodUnit: 'm3', prodQtyNext: 4450, laborVN: 164, laborNN: 3 },
+    'DA-115': { rev: 194.6, revNext: 205.0, exp: 7.75, expNext: 8.15, imp: 1.15, impNext: 1.20, tax: 4.20, taxNext: 4.50, capRealized: 0, product: 'Cà phê nhân xuất khẩu chất lượng cao', prodQty: 2650, prodUnit: 'Tấn', prodQtyNext: 2800, laborVN: 118, laborNN: 3 },
+    'DA-123': { rev: 92.4, revNext: 98.0, exp: 3.68, expNext: 3.90, imp: 0.55, impNext: 0.60, tax: 2.45, taxNext: 2.60, capRealized: 0, product: 'Sợi tơ tằm & Vải lụa tơ tằm', prodQty: 58, prodUnit: 'Tấn', prodQtyNext: 62, laborVN: 215, laborNN: 4 },
+    'DA-139': { rev: 285.4, revNext: 310.0, exp: 0.45, expNext: 0.50, imp: 1.65, impNext: 1.80, tax: 56.20, taxNext: 61.50, capRealized: 0, product: 'Bia các loại đóng lon & chai', prodQty: 18500000, prodUnit: 'Lít', prodQtyNext: 20200000, laborVN: 192, laborNN: 1 },
+    'DA-177': { rev: 162.5, revNext: 170.0, exp: 6.45, expNext: 6.75, imp: 2.30, impNext: 2.40, tax: 3.60, taxNext: 3.80, capRealized: 0, product: 'Cà phê hòa tan sấy phun & sấy lạnh', prodQty: 890, prodUnit: 'Tấn', prodQtyNext: 930, laborVN: 145, laborNN: 5 },
+    'DA-179': { rev: 178.2, revNext: 188.0, exp: 7.05, expNext: 7.45, imp: 0.85, impNext: 0.90, tax: 3.95, taxNext: 4.15, capRealized: 0, product: 'Cà phê nhân xuất khẩu chất lượng cao', prodQty: 2410, prodUnit: 'Tấn', prodQtyNext: 2550, laborVN: 96, laborNN: 2 },
+    'DA-220': { rev: 126.4, revNext: 134.0, exp: 4.95, expNext: 5.25, imp: 0.40, impNext: 0.45, tax: 2.85, taxNext: 3.00, capRealized: 0, product: 'Cà phê nhân xuất khẩu chất lượng cao', prodQty: 1720, prodUnit: 'Tấn', prodQtyNext: 1830, laborVN: 84, laborNN: 0 },
+    'DA-263': { rev: 412.5, revNext: 430.0, exp: 11.40, expNext: 12.10, imp: 6.85, impNext: 7.10, tax: 24.80, taxNext: 26.00, capRealized: 0, product: 'Nhôm thỏi điện phân & Hợp kim nhôm', prodQty: 6450, prodUnit: 'Tấn', prodQtyNext: 6700, laborVN: 488, laborNN: 1 },
+    // 3 dự án hạ tầng mẫu để minh họa Tab 4 tách bạch
+    'DA-106': { rev: 14.2, revNext: 15.0, exp: 0, expNext: 0, imp: 0, impNext: 0, tax: 1.85, taxNext: 1.95, capRealized: 0, product: 'Cho thuê hạ tầng & Xử lý nước thải KCN', prodQty: 38, prodUnit: 'Doanh nghiệp', prodQtyNext: 38, laborVN: 32, laborNN: 0 },
+    'DA-212': { rev: 26.8, revNext: 28.0, exp: 0, expNext: 0, imp: 0, impNext: 0, tax: 3.40, taxNext: 3.55, capRealized: 0, product: 'Kinh doanh hạ tầng KCN Lộc Sơn - Phú Hội', prodQty: 97, prodUnit: 'Doanh nghiệp', prodQtyNext: 97, laborVN: 48, laborNN: 0 },
+    'DA-264': { rev: 18.5, revNext: 19.2, exp: 0, expNext: 0, imp: 0, impNext: 0, tax: 2.15, taxNext: 2.25, capRealized: 0, product: 'Dịch vụ hạ tầng & cấp nước KCN Tâm Thắng', prodQty: 50, prodUnit: 'Doanh nghiệp', prodQtyNext: 50, laborVN: 29, laborNN: 0 }
+  };
+
+  reportsByPeriod['2027-M01'] = JSON.parse(JSON.stringify(sampleM01));
+
+  // Sample Q1 with Vốn đầu tư thực hiện
+  const sampleQ1 = JSON.parse(JSON.stringify(sampleM01));
+  Object.keys(sampleQ1).forEach(id => {
+    const p = projects.find(x => x.id === id);
+    sampleQ1[id].rev = +(sampleQ1[id].rev * 2.95).toFixed(2);
+    sampleQ1[id].exp = +(sampleQ1[id].exp * 2.95).toFixed(2);
+    sampleQ1[id].imp = +(sampleQ1[id].imp * 2.90).toFixed(2);
+    sampleQ1[id].tax = +(sampleQ1[id].tax * 2.95).toFixed(2);
+    sampleQ1[id].capRealized = p && p.type === 'FDI' ? 3.5 : 42.0;
+  });
+  reportsByPeriod['2027-Q1'] = sampleQ1;
+
+  saveReportsStorage();
+  refreshAllViews();
+  if (notify) showToast('Đã nạp dữ liệu mẫu kỳ Tháng 01/2027 và Quý I/2027 (15 DN thứ cấp + 3 đơn vị hạ tầng KCN).');
+}
+
+function clearSampleData() {
+  reportsByPeriod = {};
+  saveReportsStorage();
+  refreshAllViews();
+  showToast('Đã xóa toàn bộ số liệu báo cáo đã nhập. Danh mục dự án vẫn được giữ nguyên.');
+}
+
+// ==================== 3. FILTERS & NAVIGATION ====================
+function populateKcnDropdown() {
+  const sel = document.getElementById('filterKcn');
+  const currentVal = sel.value;
+  const kcns = [...new Set(projects.map(p => p.kcn))];
+  sel.innerHTML = `<option value="ALL">-- Tất cả KCN (${projects.length} DA) --</option>` +
+    kcns.map(k => {
+      const cnt = projects.filter(p => p.kcn === k).length;
+      return `<option value="${k}">${k} (${cnt} DA)</option>`;
+    }).join('');
+  if ([...sel.options].some(o => o.value === currentVal)) sel.value = currentVal;
+}
+
+function populateManualProjectDropdown() {
+  const sel = document.getElementById('manualProjectId');
+  sel.innerHTML = projects.map(p => `<option value="${p.id}">[${p.id}] ${p.investor} (${p.kcn} - ${p.type})</option>`).join('');
+  document.getElementById('manualProjectSelectLabel').textContent = `Chọn Dự án / Doanh nghiệp (${projects.length} DA)`;
+  onManualProjectSelect();
+}
+
+function onManualProjectSelect() {
+  const period = document.getElementById('globalPeriod').value;
+  const id = document.getElementById('manualProjectId').value;
+  const proj = projects.find(p => p.id === id);
+  const wrap = document.getElementById('manualCapWrap');
+  const lbl = document.getElementById('manualCapLabel');
+  if (isQuarterlyOrAnnual(period)) {
+    wrap.classList.remove('opacity-50');
+    document.getElementById('mCapRealized').disabled = false;
+    lbl.textContent = `Vốn đầu tư thực hiện trong kỳ (${proj && proj.type === 'FDI' ? 'Triệu USD' : 'Tỷ đồng'})`;
+  } else {
+    wrap.classList.add('opacity-50');
+    document.getElementById('mCapRealized').disabled = true;
+    document.getElementById('mCapRealized').value = '';
+    lbl.textContent = 'Vốn đầu tư thực hiện (Chỉ nhập khi chọn kỳ Quý / 6 tháng / Năm)';
+  }
+}
+
+function switchTab(tabIdx) {
+  [1, 2, 3, 4].forEach(i => {
+    document.getElementById(`tabPanel-${i}`).classList.toggle('hidden', i !== tabIdx);
+    const btn = document.getElementById(`tabBtn-${i}`);
+    if (i === tabIdx) {
+      btn.classList.add('tab-active');
+      btn.classList.remove('text-slate-600');
+    } else {
+      btn.classList.remove('tab-active');
+      btn.classList.add('text-slate-600');
+    }
+  });
+  if (tabIdx === 3) renderTab3Report();
+  if (tabIdx === 4) renderTab4Infra();
+}
+
+function setSubFilter(mode) {
+  currentSubFilter = mode;
+  ['ALL', 'SUBMITTED', 'UNSUBMITTED', 'ACTIVE_UNSUBMITTED'].forEach(m => {
+    const el = document.getElementById(`pillSub-${m}`);
+    if (m === mode) {
+      el.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-sm';
+    } else {
+      el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+    }
+  });
+  renderProjectsTable();
+}
+
+function onGlobalFilterChange() {
+  onManualProjectSelect();
+  refreshAllViews();
+}
+
+function refreshAllViews() {
+  const totalAll = projects.length;
+  const totalSec = projects.filter(p => !p.isInfra).length;
+  const totalInf = projects.filter(p => p.isInfra).length;
+  const eastCnt = projects.filter(p => p.region === 'Phía Đông').length;
+  const centerCnt = projects.filter(p => p.region === 'Phía Trung tâm').length;
+  const westCnt = projects.filter(p => p.region === 'Phía Tây').length;
+
+  document.getElementById('headerMainTitle').textContent = `Hệ thống Tổng hợp & Theo dõi Số liệu SXKD (${totalAll} Dự án)`;
+  document.getElementById('tab1LabelText').textContent = `1. Tổng quan & Theo dõi ${totalAll} Dự án`;
+  document.getElementById('badgeTotalProjects').textContent = totalAll;
+  document.getElementById('badgeInfraCount').textContent = `${totalInf} DA`;
+  document.getElementById('tab4InfraHeading').textContent = `Báo cáo Tổng hợp Tình hình Hoạt động các Dự án Hạ tầng KCN (${totalInf} Dự án)`;
+  document.getElementById('projListBreakdown').innerHTML = `Danh mục đầy đủ <b>${totalAll} dự án</b> (${totalSec} dự án thứ cấp + ${totalInf} dự án hạ tầng KCN). Nhấp đúp dòng hoặc bấm <b>Sửa DA</b> để đổi tên DN/dự án; bấm <b>Nhập/Sửa SL</b> để cập nhật số liệu.`;
+
+  document.getElementById('optRegionAll').textContent = `Toàn tỉnh (${totalAll} DA)`;
+  document.getElementById('optRegionEast').textContent = `Phía Đông (${eastCnt} DA)`;
+  document.getElementById('optRegionCenter').textContent = `Phía Trung tâm (${centerCnt} DA)`;
+  document.getElementById('optRegionWest').textContent = `Phía Tây (${westCnt} DA)`;
+
+  populateKcnDropdown();
+  populateManualProjectDropdown();
+  renderDashboard();
+  renderProjectsTable();
+  renderPendingTable();
+  if (!document.getElementById('tabPanel-3').classList.contains('hidden')) renderTab3Report();
+  if (!document.getElementById('tabPanel-4').classList.contains('hidden')) renderTab4Infra();
+}
+
+// ==================== 4. DASHBOARD KPIs, MAIN PRODUCTS & TOP ENTERPRISES ====================
+function getActivePeriodData() {
+  const period = document.getElementById('globalPeriod').value;
+  return reportsByPeriod[period] || {};
+}
+
+function getRegionFilteredProjects() {
+  const region = document.getElementById('globalRegion').value;
+  return region === 'ALL' ? projects : projects.filter(p => p.region === region);
+}
+
+function renderDashboard() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const regProjs = getRegionFilteredProjects();
+
+  let totRev = 0, totRevNext = 0, totExp = 0, totExpNext = 0, totImp = 0, totImpNext = 0, totTax = 0, totTaxNext = 0;
+  let totLaborVN = 0, totLaborNN = 0, totCapFDI = 0, totCapDDI = 0;
+  let subCount = 0;
+  let revFDI = 0, revDDI = 0;
+
+  regProjs.forEach(p => {
+    const m = pData[p.id];
+    if (m) {
+      subCount++;
+      totRev += Number(m.rev || 0);
+      totRevNext += Number(m.revNext || 0);
+      totExp += Number(m.exp || 0);
+      totExpNext += Number(m.expNext || 0);
+      totImp += Number(m.imp || 0);
+      totImpNext += Number(m.impNext || 0);
+      totTax += Number(m.tax || 0);
+      totTaxNext += Number(m.taxNext || 0);
+      totLaborVN += Number(m.laborVN || 0);
+      totLaborNN += Number(m.laborNN || 0);
+      if (p.type === 'FDI') {
+        revFDI += Number(m.rev || 0);
+        totCapFDI += Number(m.capRealized || 0);
+      } else {
+        revDDI += Number(m.rev || 0);
+        totCapDDI += Number(m.capRealized || 0);
+      }
+    }
+  });
+
+  document.getElementById('kpiRev').innerHTML = `${fmtNum(totRev)} <span class="text-xs font-semibold text-slate-500">Tỷ đ</span>`;
+  document.getElementById('kpiRevNext').textContent = `Ước T.sau: ${fmtNum(totRevNext)} Tỷ đ`;
+  document.getElementById('kpiExp').innerHTML = `${fmtNum(totExp)} <span class="text-xs font-semibold text-slate-500">Tr.USD</span>`;
+  document.getElementById('kpiExpNext').textContent = `Ước T.sau: ${fmtNum(totExpNext)} Tr.USD`;
+  document.getElementById('kpiImp').innerHTML = `${fmtNum(totImp)} <span class="text-xs font-semibold text-slate-500">Tr.USD</span>`;
+  document.getElementById('kpiImpNext').textContent = `Ước T.sau: ${fmtNum(totImpNext)} Tr.USD`;
+  document.getElementById('kpiTax').innerHTML = `${fmtNum(totTax)} <span class="text-xs font-semibold text-slate-500">Tỷ đ</span>`;
+  document.getElementById('kpiTaxNext').textContent = `Ước T.sau: ${fmtNum(totTaxNext)} Tỷ đ`;
+
+  const secCnt = regProjs.filter(p => !p.isInfra).length;
+  const infCnt = regProjs.filter(p => p.isInfra).length;
+  document.getElementById('kpiSubRate').textContent = `${subCount} / ${regProjs.length}`;
+  document.getElementById('kpiSubDetail').textContent = `Thứ cấp: ${secCnt} | Hạ tầng: ${infCnt}`;
+  document.getElementById('badgeInfraCount').textContent = `${infCnt} DA`;
+  document.getElementById('tab4InfraHeading').textContent = `Báo cáo Tổng hợp Tình hình Hoạt động các Dự án Hạ tầng KCN (${infCnt} Dự án)`;
+
+  document.getElementById('kpiLabor').innerHTML = `${fmtInt(totLaborVN + totLaborNN)} <span class="text-xs font-semibold text-slate-500">LĐ (${fmtInt(totLaborNN)} NN)</span>`;
+  if (isQuarterlyOrAnnual(period)) {
+    document.getElementById('kpiCapRealized').textContent = `Vốn ĐT TH: ${fmtNum(totCapFDI)} Tr.USD | ${fmtNum(totCapDDI)} Tỷ đ`;
+  } else {
+    document.getElementById('kpiCapRealized').textContent = `Vốn ĐT TH: Chỉ tính kỳ Quý`;
+  }
+
+  // Update pill counters
+  const unsubCnt = regProjs.length - subCount;
+  const activeUnsubCnt = regProjs.filter(p => p.status === 'Đang hoạt động' && !pData[p.id]).length;
+  document.getElementById('cntAll').textContent = regProjs.length;
+  document.getElementById('cntSubmitted').textContent = subCount;
+  document.getElementById('cntUnsubmitted').textContent = unsubCnt;
+  document.getElementById('cntActiveUnsubmitted').textContent = activeUnsubCnt;
+
+  // Render Main Products Analysis
+  const prodGroups = {};
+  regProjs.forEach(p => {
+    const m = pData[p.id];
+    if (!m || !m.product || !m.product.trim()) return;
+    const key = m.product.trim();
+    if (!prodGroups[key]) prodGroups[key] = { name: key, unit: m.prodUnit || '', totalQty: 0, totalRev: 0, firms: [] };
+    const qty = Number(m.prodQty || 0);
+    prodGroups[key].totalQty += qty;
+    prodGroups[key].totalRev += Number(m.rev || 0);
+    prodGroups[key].firms.push({ investor: p.investor, kcn: p.kcn, qty });
+  });
+
+  const sortedProds = Object.values(prodGroups).sort((a, b) => b.totalRev - a.totalRev);
+  const prodBody = document.getElementById('mainProductsBody');
+  if (sortedProds.length === 0) {
+    prodBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có dữ liệu sản phẩm chính trong kỳ báo cáo này.</td></tr>`;
+  } else {
+    prodBody.innerHTML = sortedProds.map(g => {
+      g.firms.sort((a, b) => b.qty - a.qty);
+      const leader = g.firms[0];
+      const share = g.totalQty > 0 ? ((leader.qty / g.totalQty) * 100).toFixed(1) : '100.0';
+      return `<tr class="hover:bg-slate-50">
+        <td class="py-2.5 px-3 font-bold text-slate-800">${g.name}</td>
+        <td class="py-2.5 px-3 text-center"><span class="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full">${g.firms.length}</span></td>
+        <td class="py-2.5 px-3 text-right font-semibold">${fmtInt(g.totalQty)} <span class="text-slate-500">${g.unit}</span></td>
+        <td class="py-2.5 px-3 text-right font-bold text-blue-700">${fmtNum(g.totalRev)} Tỷ đ</td>
+        <td class="py-2.5 px-3">
+          <div class="font-bold text-emerald-800">${leader.investor}</div>
+          <div class="text-[11px] text-slate-500">${leader.kcn} • ${fmtInt(leader.qty)} ${g.unit} (<b>${share}%</b>)</div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Render FDI/DDI Doughnut Chart
+  const ctx = document.getElementById('fdiDdiChart').getContext('2d');
+  if (fdiDdiChartInstance) fdiDdiChartInstance.destroy();
+  fdiDdiChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Doanh nghiệp FDI (Nước ngoài)', 'Doanh nghiệp DDI (Trong nước)'],
+      datasets: [{
+        data: [revFDI, revDDI],
+        backgroundColor: ['#2563eb', '#10b981'],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11, family: 'Inter' } } }
+      }
+    }
+  });
+
+  // Render Bottom Top 5 Enterprises (4 metrics)
+  renderTopEnterprisesSection(regProjs, pData);
+}
+
+function renderTopEnterprisesSection(regProjs, pData) {
+  const submittedSecondary = regProjs
+    .filter(p => !p.isInfra && pData[p.id])
+    .map(p => ({ ...p, ...pData[p.id] }));
+
+  const configs = [
+    { title: 'Top 5 DN Doanh thu cao nhất (Tỷ đ)', key: 'rev', unit: 'Tỷ đ', color: 'text-blue-700' },
+    { title: 'Top 5 DN Xuất khẩu cao nhất (Tr.USD)', key: 'exp', unit: 'Tr.USD', color: 'text-emerald-700' },
+    { title: 'Top 5 DN Nhập khẩu cao nhất (Tr.USD)', key: 'imp', unit: 'Tr.USD', color: 'text-amber-700' },
+    { title: 'Top 5 DN Nộp Ngân sách cao nhất (Tỷ đ)', key: 'tax', unit: 'Tỷ đ', color: 'text-indigo-700' }
+  ];
+
+  const grid = document.getElementById('topEnterprisesGrid');
+  grid.innerHTML = configs.map(cfg => {
+    const top5 = [...submittedSecondary]
+      .filter(x => Number(x[cfg.key] || 0) > 0)
+      .sort((a, b) => Number(b[cfg.key]) - Number(a[cfg.key]))
+      .slice(0, 5);
+    const rows = top5.length === 0
+      ? `<tr><td colspan="3" class="py-4 text-center text-slate-400">Chưa có số liệu</td></tr>`
+      : top5.map((item, i) => `
+        <tr class="border-t border-slate-100 hover:bg-slate-50">
+          <td class="py-2 px-2.5 text-center font-bold text-slate-500 w-8">${i + 1}</td>
+          <td class="py-2 px-2.5">
+            <div class="font-bold text-slate-800">${item.investor}</div>
+            <div class="text-[11px] text-slate-500">${item.kcn} • ${item.type}</div>
+          </td>
+          <td class="py-2 px-2.5 text-right font-extrabold ${cfg.color}">${fmtNum(item[cfg.key])}</td>
+        </tr>`).join('');
+    return `
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-800 border-b border-slate-200">${cfg.title}</div>
+        <table class="w-full text-xs"><tbody>${rows}</tbody></table>
+      </div>`;
+  }).join('');
+}
+
+// ==================== 5. MAIN PROJECTS TRACKER TABLE ====================
+function getFilteredProjectsList() {
+  const pData = getActivePeriodData();
+  const region = document.getElementById('globalRegion').value;
+  const kcn = document.getElementById('filterKcn').value;
+  const capType = document.getElementById('filterCapitalType').value;
+  const projClass = document.getElementById('filterProjectClass').value;
+  const opStatus = document.getElementById('filterOpStatus').value;
+  const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+  return projects.filter(p => {
+    if (region !== 'ALL' && p.region !== region) return false;
+    if (kcn !== 'ALL' && p.kcn !== kcn) return false;
+    if (capType !== 'ALL' && p.type !== capType) return false;
+    if (projClass === 'SECONDARY' && p.isInfra) return false;
+    if (projClass === 'INFRA' && !p.isInfra) return false;
+    if (opStatus !== 'ALL' && p.status !== opStatus) return false;
+
+    const hasSub = !!pData[p.id];
+    if (currentSubFilter === 'SUBMITTED' && !hasSub) return false;
+    if (currentSubFilter === 'UNSUBMITTED' && hasSub) return false;
+    if (currentSubFilter === 'ACTIVE_UNSUBMITTED' && (hasSub || p.status !== 'Đang hoạt động')) return false;
+
+    if (q) {
+      const m = pData[p.id];
+      const hay = `${p.id} ${p.investor} ${p.projectName} ${p.kcn} ${p.address} ${m ? m.product : ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderProjectsTable() {
+  const pData = getActivePeriodData();
+  const filtered = getFilteredProjectsList();
+  const tbody = document.getElementById('projectsTableBody');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-slate-400 font-medium">Không tìm thấy dự án nào khớp với bộ lọc hiện tại.</td></tr>`;
+    document.getElementById('tableCountSummary').textContent = `Đang hiển thị 0 / ${projects.length} dự án`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p, idx) => {
+    const m = pData[p.id];
+    const isSub = !!m;
+    const typeBadge = p.type === 'FDI'
+      ? `<span class="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded text-[11px]">FDI</span>`
+      : `<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[11px]">DDI</span>`;
+    const infraTag = p.isInfra
+      ? `<span class="ml-1 bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded text-[10px]">Hạ tầng</span>`
+      : '';
+    const subBadge = isSub
+      ? `<span class="bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-full text-[10px]">✓ Đã nộp</span>`
+      : `<span class="bg-rose-100 text-rose-700 font-semibold px-2 py-0.5 rounded-full text-[10px]">Chưa nộp</span>`;
+
+    return `
+      <tr ondblclick="openProjectModal('${p.id}')" class="hover:bg-blue-50/50 transition ${isSub ? 'bg-emerald-50/20' : ''}">
+        <td class="py-2 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td>
+        <td class="py-2 px-2.5 font-mono text-[11px] font-bold text-slate-600">${p.id}</td>
+        <td class="py-2 px-2.5">
+          <div class="font-bold text-slate-800">${p.kcn}</div>
+          <div class="text-[10px] text-slate-500">${p.region}</div>
+        </td>
+        <td class="py-2 px-2.5">
+          <div class="font-bold text-slate-900">${p.investor} ${infraTag}</div>
+        </td>
+        <td class="py-2 px-2.5">
+          <div class="text-slate-700 line-clamp-2" title="${p.projectName}">${p.projectName}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${p.address || ''}</div>
+        </td>
+        <td class="py-2 px-2 text-center">${typeBadge}</td>
+        <td class="py-2 px-2 text-center">
+          <select onchange="quickChangeProjectStatus('${p.id}', this.value)" class="text-[11px] border border-slate-200 rounded px-1.5 py-1 bg-white font-medium">
+            <option value="Đang hoạt động" ${p.status === 'Đang hoạt động' ? 'selected' : ''}>Đang hoạt động</option>
+            <option value="Đang triển khai" ${p.status === 'Đang triển khai' ? 'selected' : ''}>Đang triển khai</option>
+            <option value="Ngưng hoạt động" ${p.status === 'Ngưng hoạt động' ? 'selected' : ''}>Ngưng hoạt động</option>
+          </select>
+        </td>
+        <td class="py-2 px-2 text-center">${subBadge}</td>
+        <td class="py-2 px-2.5 text-right">
+          ${isSub ? `<div class="font-extrabold text-blue-700">${fmtNum(m.rev)}</div><div class="text-[10px] text-slate-500">(${fmtNum(m.revNext)})</div>` : '<span class="text-slate-300">-</span>'}
+        </td>
+        <td class="py-2 px-2.5 text-right font-semibold text-emerald-700">${isSub ? fmtNum(m.exp) : '<span class="text-slate-300">-</span>'}</td>
+        <td class="py-2 px-2.5 text-right font-semibold text-amber-700">${isSub ? fmtNum(m.imp) : '<span class="text-slate-300">-</span>'}</td>
+        <td class="py-2 px-2.5 text-right font-semibold text-indigo-700">${isSub ? fmtNum(m.tax) : '<span class="text-slate-300">-</span>'}</td>
+        <td class="py-2 px-2.5">
+          ${isSub && m.product ? `<div class="font-semibold text-slate-800">${m.product}</div><div class="text-[10px] text-slate-500">${fmtInt(m.prodQty)} ${m.prodUnit || ''}</div>` : '<span class="text-slate-300">-</span>'}
+        </td>
+        <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1">
+          <button onclick="openMetricsModal('${p.id}')" class="px-2 py-1 rounded text-[11px] font-bold ${isSub ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-blue-600 text-white hover:bg-blue-500'}">${isSub ? 'Sửa SL' : 'Nhập SL'}</button>
+          <button onclick="openProjectModal('${p.id}')" class="px-2 py-1 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" title="Sửa tên doanh nghiệp, tên dự án">✎ Sửa DA</button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('tableCountSummary').textContent = `Đang hiển thị ${filtered.length} / ${projects.length} dự án`;
+}
+
+function quickChangeProjectStatus(id, newStatus) {
+  const p = projects.find(x => x.id === id);
+  if (p) {
+    p.status = newStatus;
+    saveProjectsStorage();
+    renderDashboard();
+  }
+}
+
+// ==================== 6. METRICS MODAL & PROJECT EDIT MODAL ====================
+function openMetricsModal(projectId) {
+  const period = document.getElementById('globalPeriod').value;
+  const p = projects.find(x => x.id === projectId);
+  if (!p) return;
+  const m = (reportsByPeriod[period] && reportsByPeriod[period][projectId]) || {};
+
+  document.getElementById('editMetricsProjectId').value = projectId;
+  document.getElementById('modalMetricsTitle').textContent = `${p.investor} (${p.id})`;
+  document.getElementById('modalMetricsPeriod').textContent = period;
+  document.getElementById('modalMetricsCapType').textContent = p.type;
+  document.getElementById('modalMetricsKcn').textContent = p.kcn;
+
+  document.getElementById('edRev').value = m.rev ?? '';
+  document.getElementById('edRevNext').value = m.revNext ?? '';
+  document.getElementById('edExp').value = m.exp ?? '';
+  document.getElementById('edExpNext').value = m.expNext ?? '';
+  document.getElementById('edImp').value = m.imp ?? '';
+  document.getElementById('edImpNext').value = m.impNext ?? '';
+  document.getElementById('edTax').value = m.tax ?? '';
+  document.getElementById('edTaxNext').value = m.taxNext ?? '';
+  document.getElementById('edCapRealized').value = m.capRealized ?? '';
+  document.getElementById('edProduct').value = m.product ?? '';
+  document.getElementById('edProdQty').value = m.prodQty ?? '';
+  document.getElementById('edProdUnit').value = m.prodUnit ?? '';
+  document.getElementById('edProdQtyNext').value = m.prodQtyNext ?? '';
+  document.getElementById('edLaborVN').value = m.laborVN ?? '';
+  document.getElementById('edLaborNN').value = m.laborNN ?? '';
+
+  const capBox = document.getElementById('modalCapRealizedBox');
+  if (isQuarterlyOrAnnual(period)) {
+    capBox.classList.remove('hidden');
+    document.getElementById('edCapRealizedLabel').textContent = `Vốn đầu tư thực hiện trong kỳ Quý (${p.type === 'FDI' ? 'Triệu USD' : 'Tỷ đồng'})`;
+  } else {
+    capBox.classList.add('hidden');
+  }
+
+  const modal = document.getElementById('metricsModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeMetricsModal() {
+  const modal = document.getElementById('metricsModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function saveMetricsModal() {
+  const period = document.getElementById('globalPeriod').value;
+  const id = document.getElementById('editMetricsProjectId').value;
+  if (!reportsByPeriod[period]) reportsByPeriod[period] = {};
+  reportsByPeriod[period][id] = {
+    rev: parseFloat(document.getElementById('edRev').value) || 0,
+    revNext: parseFloat(document.getElementById('edRevNext').value) || 0,
+    exp: parseFloat(document.getElementById('edExp').value) || 0,
+    expNext: parseFloat(document.getElementById('edExpNext').value) || 0,
+    imp: parseFloat(document.getElementById('edImp').value) || 0,
+    impNext: parseFloat(document.getElementById('edImpNext').value) || 0,
+    tax: parseFloat(document.getElementById('edTax').value) || 0,
+    taxNext: parseFloat(document.getElementById('edTaxNext').value) || 0,
+    capRealized: isQuarterlyOrAnnual(period) ? (parseFloat(document.getElementById('edCapRealized').value) || 0) : 0,
+    product: document.getElementById('edProduct').value.trim(),
+    prodQty: parseFloat(document.getElementById('edProdQty').value) || 0,
+    prodUnit: document.getElementById('edProdUnit').value.trim(),
+    prodQtyNext: parseFloat(document.getElementById('edProdQtyNext').value) || 0,
+    laborVN: parseInt(document.getElementById('edLaborVN').value) || 0,
+    laborNN: parseInt(document.getElementById('edLaborNN').value) || 0
+  };
+  saveReportsStorage();
+  closeMetricsModal();
+  refreshAllViews();
+  showToast('Đã lưu số liệu báo cáo thành công.');
+}
+
+function deleteCurrentMetrics() {
+  const period = document.getElementById('globalPeriod').value;
+  const id = document.getElementById('editMetricsProjectId').value;
+  if (reportsByPeriod[period] && reportsByPeriod[period][id]) {
+    delete reportsByPeriod[period][id];
+    saveReportsStorage();
+  }
+  closeMetricsModal();
+  refreshAllViews();
+  showToast('Đã xóa số liệu của dự án trong kỳ báo cáo này.');
+}
+
+function openProjectModal(projectId) {
+  const p = projects.find(x => x.id === projectId);
+  if (!p) return;
+  document.getElementById('projectModalTitle').textContent = `Chỉnh sửa Thông tin Dự án (${p.id})`;
+  document.getElementById('editProjId').value = p.id;
+  document.getElementById('pInvestor').value = p.investor;
+  document.getElementById('pProjectName').value = p.projectName;
+  document.getElementById('pKcn').value = p.kcn;
+  document.getElementById('pRegion').value = p.region;
+  document.getElementById('pAddress').value = p.address || '';
+  document.getElementById('pType').value = p.type;
+  document.getElementById('pIsInfra').value = p.isInfra ? '1' : '0';
+  document.getElementById('pStatus').value = p.status;
+
+  document.getElementById('btnRestoreOrigProj').classList.toggle('hidden', !DEFAULT_PROJECTS.some(d => d.id === p.id));
+  document.getElementById('btnDeleteProj').classList.remove('hidden');
+
+  const modal = document.getElementById('projectModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function openAddProjectModal() {
+  const nextNum = projects.length + 1;
+  document.getElementById('projectModalTitle').textContent = `Thêm Dự án Mới (DA-${String(nextNum).padStart(3, '0')})`;
+  document.getElementById('editProjId').value = '';
+  document.getElementById('pInvestor').value = '';
+  document.getElementById('pProjectName').value = '';
+  document.getElementById('pKcn').value = 'KCN Phú Hội';
+  document.getElementById('pRegion').value = 'Phía Trung tâm';
+  document.getElementById('pAddress').value = '';
+  document.getElementById('pType').value = 'DDI';
+  document.getElementById('pIsInfra').value = '0';
+  document.getElementById('pStatus').value = 'Đang hoạt động';
+
+  document.getElementById('btnRestoreOrigProj').classList.add('hidden');
+  document.getElementById('btnDeleteProj').classList.add('hidden');
+
+  const modal = document.getElementById('projectModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeProjectModal() {
+  const modal = document.getElementById('projectModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function autoMapRegionFromKcn() {
+  const kcn = document.getElementById('pKcn').value;
+  const regSel = document.getElementById('pRegion');
+  if (['KCN Phan Thiết I', 'KCN Phan Thiết II', 'KCN Hàm Kiệm I', 'KCN Hàm Kiệm II', 'KCN Sông Bình', 'KCN Tân Đức'].includes(kcn)) {
+    regSel.value = 'Phía Đông';
+  } else if (['KCN Lộc Sơn', 'KCN Phú Hội'].includes(kcn)) {
+    regSel.value = 'Phía Trung tâm';
+  } else if (['KCN Tâm Thắng', 'KCN Nhân Cơ'].includes(kcn)) {
+    regSel.value = 'Phía Tây';
+  }
+}
+
+function saveProjectModal() {
+  const id = document.getElementById('editProjId').value;
+  const investor = document.getElementById('pInvestor').value.trim();
+  const projectName = document.getElementById('pProjectName').value.trim();
+  if (!investor || !projectName) {
+    showToast('Vui lòng nhập đầy đủ Tên Doanh nghiệp và Tên Dự án.');
+    return;
+  }
+  const payload = {
+    investor,
+    projectName,
+    kcn: document.getElementById('pKcn').value,
+    region: document.getElementById('pRegion').value,
+    address: document.getElementById('pAddress').value.trim(),
+    type: document.getElementById('pType').value,
+    isInfra: document.getElementById('pIsInfra').value === '1',
+    status: document.getElementById('pStatus').value
+  };
+
+  if (id) {
+    const idx = projects.findIndex(x => x.id === id);
+    if (idx >= 0) projects[idx] = { ...projects[idx], ...payload };
+    showToast(`Đã cập nhật thông tin dự án ${id}.`);
+  } else {
+    const newId = `DA-${String(projects.length + 1).padStart(3, '0')}`;
+    projects.push({ id: newId, ...payload });
+    showToast(`Đã thêm dự án mới ${newId}.`);
+  }
+  saveProjectsStorage();
+  closeProjectModal();
+  refreshAllViews();
+}
+
+function restoreOriginalProject() {
+  const id = document.getElementById('editProjId').value;
+  const orig = DEFAULT_PROJECTS.find(x => x.id === id);
+  if (!orig) return;
+  const idx = projects.findIndex(x => x.id === id);
+  if (idx >= 0) {
+    projects[idx] = JSON.parse(JSON.stringify(orig));
+    saveProjectsStorage();
+    closeProjectModal();
+    refreshAllViews();
+    showToast(`Đã khôi phục thông tin gốc cho dự án ${id}.`);
+  }
+}
+
+function deleteProjectItem() {
+  const id = document.getElementById('editProjId').value;
+  projects = projects.filter(x => x.id !== id);
+  saveProjectsStorage();
+  closeProjectModal();
+  refreshAllViews();
+  showToast(`Đã xóa dự án ${id} khỏi danh sách.`);
+}
+
+// ==================== 7. TAB 2: UPLOAD EXCEL 631 / PDF & PENDING QUEUE ====================
+function addManualToPending() {
+  const projectId = document.getElementById('manualProjectId').value;
+  const period = document.getElementById('globalPeriod').value;
+  pendingQueue.push({
+    uid: 'MAN-' + Date.now(),
+    source: 'Nhập tay trực tiếp',
+    projectId,
+    period,
+    rev: parseFloat(document.getElementById('mRev').value) || 0,
+    revNext: parseFloat(document.getElementById('mRevNext').value) || 0,
+    exp: parseFloat(document.getElementById('mExp').value) || 0,
+    expNext: parseFloat(document.getElementById('mExpNext').value) || 0,
+    imp: parseFloat(document.getElementById('mImp').value) || 0,
+    impNext: parseFloat(document.getElementById('mImpNext').value) || 0,
+    tax: parseFloat(document.getElementById('mTax').value) || 0,
+    taxNext: parseFloat(document.getElementById('mTaxNext').value) || 0,
+    capRealized: isQuarterlyOrAnnual(period) ? (parseFloat(document.getElementById('mCapRealized').value) || 0) : 0,
+    product: document.getElementById('mProduct').value.trim(),
+    prodQty: parseFloat(document.getElementById('mProdQty').value) || 0,
+    prodUnit: document.getElementById('mProdUnit').value.trim(),
+    prodQtyNext: 0,
+    laborVN: parseInt(document.getElementById('mLaborVN').value) || 0,
+    laborNN: parseInt(document.getElementById('mLaborNN').value) || 0
+  });
+  renderPendingTable();
+  showToast('Đã đưa báo cáo vào Hàng chờ duyệt bên phải.');
+}
+
+function matchProjectByName(text) {
+  if (!text) return projects[0].id;
+  const norm = text.toLowerCase().replace(/công ty|cty|tnhh|cổ phần|cp|mtv/g, '').trim();
+  let bestId = projects[0].id, bestScore = 0;
+  projects.forEach(p => {
+    const pNorm = p.investor.toLowerCase().replace(/công ty|cty|tnhh|cổ phần|cp|mtv/g, '').trim();
+    if (pNorm && (norm.includes(pNorm) || pNorm.includes(norm))) {
+      const score = Math.min(norm.length, pNorm.length);
+      if (score > bestScore) { bestScore = score; bestId = p.id; }
+    }
+  });
+  return bestId;
+}
+
+async function handleFilesUpload(fileList) {
+  const period = document.getElementById('globalPeriod').value;
+  for (const file of fileList) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (['xlsx', 'xls', 'csv'].includes(ext)) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      let companyName = file.name.replace(/\.[^.]+$/, '');
+      let rev = 0, revNext = 0, exp = 0, expNext = 0, imp = 0, impNext = 0, tax = 0, taxNext = 0, capRealized = 0;
+      let product = '', prodQty = 0, prodUnit = '', laborVN = 0, laborNN = 0;
+
+      rows.forEach(r => {
+        const line = r.join(' ').toLowerCase();
+        if (line.includes('tên doanh nghiệp') || line.includes('đơn vị báo cáo')) {
+          const val = r.find((c, i) => i > 0 && String(c).trim().length > 3);
+          if (val) companyName = String(val).trim();
+        }
+        const nums = r.map(c => parseFloat(String(c).replace(/,/g, ''))).filter(n => !isNaN(n));
+        if (line.includes('doanh thu') && nums.length >= 1) {
+          rev = nums[0];
+          if (nums.length >= 2) revNext = nums[1];
+        } else if ((line.includes('xuất khẩu') || line.includes('kim ngạch xk')) && nums.length >= 1) {
+          exp = nums[0];
+          if (nums.length >= 2) expNext = nums[1];
+        } else if ((line.includes('nhập khẩu') || line.includes('kim ngạch nk')) && nums.length >= 1) {
+          imp = nums[0];
+          if (nums.length >= 2) impNext = nums[1];
+        } else if ((line.includes('ngân sách') || line.includes('nộp ns')) && nums.length >= 1) {
+          tax = nums[0];
+          if (nums.length >= 2) taxNext = nums[1];
+        } else if (line.includes('vốn đầu tư thực hiện') && nums.length >= 1) {
+          capRealized = nums[0];
+        } else if (line.includes('sản phẩm chính') && r.length >= 2) {
+          product = String(r[1] || r[2] || '').trim();
+          if (nums.length >= 1) prodQty = nums[0];
+        } else if (line.includes('lao động') && nums.length >= 1) {
+          laborVN = Math.round(nums[0]);
+          if (nums.length >= 2) laborNN = Math.round(nums[1]);
+        }
+      });
+
+      pendingQueue.push({
+        uid: 'XLS-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        source: file.name,
+        projectId: matchProjectByName(companyName),
+        period,
+        rev, revNext, exp, expNext, imp, impNext, tax, taxNext,
+        capRealized: isQuarterlyOrAnnual(period) ? capRealized : 0,
+        product, prodQty, prodUnit, prodQtyNext: 0, laborVN, laborNN
+      });
+    } else if (ext === 'pdf') {
+      pendingQueue.push({
+        uid: 'PDF-' + Date.now(),
+        source: file.name + ' (PDF)',
+        projectId: matchProjectByName(file.name),
+        period,
+        rev: 0, revNext: 0, exp: 0, expNext: 0, imp: 0, impNext: 0, tax: 0, taxNext: 0,
+        capRealized: 0, product: '', prodQty: 0, prodUnit: '', prodQtyNext: 0, laborVN: 0, laborNN: 0
+      });
+    }
+  }
+  renderPendingTable();
+  showToast(`Đã đọc ${fileList.length} tệp vào Hàng chờ duyệt.`);
+}
+
+function renderPendingTable() {
+  document.getElementById('badgePending').textContent = pendingQueue.length;
+  const tbody = document.getElementById('pendingTableBody');
+  if (pendingQueue.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Hàng chờ trống. Hãy tải lên file Excel/PDF hoặc nhập tay ở cột bên trái.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = pendingQueue.map((item, i) => {
+    const opts = projects.map(p => `<option value="${p.id}" ${p.id === item.projectId ? 'selected' : ''}>[${p.id}] ${p.investor}</option>`).join('');
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="py-2 px-2.5 font-semibold text-slate-700">${item.source}<div class="text-[10px] text-blue-600">Kỳ: ${item.period}</div></td>
+        <td class="py-2 px-2.5">
+          <select onchange="pendingQueue[${i}].projectId = this.value" class="w-full max-w-[230px] border border-slate-300 rounded px-1.5 py-1 text-xs bg-white">${opts}</select>
+        </td>
+        <td class="py-2 px-2.5 text-right font-bold text-blue-700">${fmtNum(item.rev)} <span class="text-[10px] text-slate-400">(${fmtNum(item.revNext)})</span></td>
+        <td class="py-2 px-2.5 text-right">${fmtNum(item.exp)} / ${fmtNum(item.imp)}</td>
+        <td class="py-2 px-2.5 text-right font-semibold text-indigo-700">${fmtNum(item.tax)}</td>
+        <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1">
+          <button onclick="approveSinglePending(${i})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2 py-1 rounded text-[11px]">Duyệt</button>
+          <button onclick="pendingQueue.splice(${i},1); renderPendingTable()" class="bg-rose-100 text-rose-700 font-semibold px-2 py-1 rounded text-[11px]">Xóa</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function approveSinglePending(idx) {
+  const item = pendingQueue[idx];
+  if (!item) return;
+  if (!reportsByPeriod[item.period]) reportsByPeriod[item.period] = {};
+  reportsByPeriod[item.period][item.projectId] = {
+    rev: item.rev, revNext: item.revNext,
+    exp: item.exp, expNext: item.expNext,
+    imp: item.imp, impNext: item.impNext,
+    tax: item.tax, taxNext: item.taxNext,
+    capRealized: item.capRealized,
+    product: item.product, prodQty: item.prodQty, prodUnit: item.prodUnit, prodQtyNext: item.prodQtyNext,
+    laborVN: item.laborVN, laborNN: item.laborNN
+  };
+  pendingQueue.splice(idx, 1);
+  saveReportsStorage();
+  refreshAllViews();
+}
+
+function approveAllPendingReports() {
+  const cnt = pendingQueue.length;
+  while (pendingQueue.length > 0) approveSinglePending(0);
+  if (cnt > 0) showToast(`Đã duyệt toàn bộ ${cnt} báo cáo vào hệ thống.`);
+}
+
+function clearAllPendingReports() {
+  pendingQueue = [];
+  renderPendingTable();
+}
+
+function downloadSample631Excel() {
+  const wsData = [
+    ['MẪU BÁO CÁO TÌNH HÌNH SẢN XUẤT KINH DOANH (MẪU 631 - TT55/2026)'],
+    ['Tên doanh nghiệp:', 'Cty TNHH Điều Intersnack Việt Nam'],
+    ['Khu công nghiệp:', 'KCN Phan Thiết I'],
+    ['Chỉ tiêu', 'Thực hiện kỳ báo cáo', 'Ước thực hiện tháng sau', 'Đơn vị tính'],
+    ['Doanh thu thuần', 255.4, 270.0, 'Tỷ đồng'],
+    ['Kim ngạch xuất khẩu', 10.2, 10.8, 'Triệu USD'],
+    ['Kim ngạch nhập khẩu', 4.1, 4.3, 'Triệu USD'],
+    ['Nộp ngân sách nhà nước', 7.8, 8.2, 'Tỷ đồng'],
+    ['Vốn đầu tư thực hiện (Chỉ điền kỳ Quý)', 2.5, 0, 'Triệu USD / Tỷ đồng'],
+    ['Sản phẩm chính: Nhân hạt điều rang muối xuất khẩu', 1480, 1560, 'Tấn'],
+    ['Lao động (Trong nước / Nước ngoài)', 348, 4, 'Người']
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb, ws, 'BaoCao_631');
+  XLSX.writeFile(wb, 'Mau_631_BaoCao_SXKD_DoanhNghiep.xlsx');
+}
+
+// ==================== 8. TAB 3: BIỂU 04.N.QLKKT (CHỈ TÍNH DN THỨ CẤP) ====================
+function setTab3Mode(mode) {
+  tab3Mode = mode;
+  document.getElementById('btnView04N').className = mode === '04N'
+    ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-700 text-white'
+    : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+  document.getElementById('btnViewDetail').className = mode === 'DETAIL'
+    ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-700 text-white'
+    : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+  renderTab3Report();
+}
+
+function renderTab3Report() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const rate = parseFloat(document.getElementById('exchangeRateInput').value) || 25125;
+  const container = document.getElementById('tab3ReportContainer');
+  const regProjs = getRegionFilteredProjects();
+
+  if (tab3Mode === '04N') {
+    const kcnList = [...new Set(regProjs.filter(p => !p.isInfra).map(p => p.kcn))];
+    let sumFdiEff = 0, sumFdiOp = 0, sumFdiCap = 0, sumFdiRevUsd = 0, sumFdiExp = 0, sumFdiImp = 0, sumFdiTax = 0;
+    let sumDdiEff = 0, sumDdiOp = 0, sumDdiCap = 0, sumDdiRev = 0, sumDdiExp = 0, sumDdiImp = 0, sumDdiTax = 0;
+    let sumLabVN = 0, sumLabNN = 0;
+
+    const rowsHtml = kcnList.map((kcnName, idx) => {
+      const secProjs = regProjs.filter(p => !p.isInfra && p.kcn === kcnName);
+      const infraProj = regProjs.find(p => p.isInfra && (p.projectName.toLowerCase().includes(kcnName.toLowerCase().replace('kcn ', '')) || p.address.toLowerCase().includes(kcnName.toLowerCase().replace('kcn ', ''))));
+      const infraLabel = infraProj ? infraProj.investor : `Chủ đầu tư hạ tầng ${kcnName}`;
+
+      const fdi = secProjs.filter(p => p.type === 'FDI');
+      const ddi = secProjs.filter(p => p.type === 'DDI');
+
+      // DA đi vào SXKD gồm cả 'Đang hoạt động' và 'Ngưng hoạt động' (chỉ loại trừ 'Đang triển khai')
+      const fdiOp = fdi.filter(p => p.status !== 'Đang triển khai').length;
+      const ddiOp = ddi.filter(p => p.status !== 'Đang triển khai').length;
+
+      let fCap = 0, fRevVnd = 0, fExp = 0, fImp = 0, fTax = 0;
+      let dCap = 0, dRevVnd = 0, dExp = 0, dImp = 0, dTax = 0;
+      let lVN = 0, lNN = 0;
+
+      fdi.forEach(p => {
+        const m = pData[p.id];
+        if (m) {
+          fCap += Number(m.capRealized || 0);
+          fRevVnd += Number(m.rev || 0);
+          fExp += Number(m.exp || 0);
+          fImp += Number(m.imp || 0);
+          fTax += Number(m.tax || 0);
+          lVN += Number(m.laborVN || 0);
+          lNN += Number(m.laborNN || 0);
+        }
+      });
+      ddi.forEach(p => {
+        const m = pData[p.id];
+        if (m) {
+          dCap += Number(m.capRealized || 0);
+          dRevVnd += Number(m.rev || 0);
+          dExp += Number(m.exp || 0);
+          dImp += Number(m.imp || 0);
+          dTax += Number(m.tax || 0);
+          lVN += Number(m.laborVN || 0);
+          lNN += Number(m.laborNN || 0);
+        }
+      });
+
+      const fRevUsd = (fRevVnd * 1000) / rate; // Tỷ VNĐ -> Triệu USD
+
+      sumFdiEff += fdi.length; sumFdiOp += fdiOp; sumFdiCap += fCap; sumFdiRevUsd += fRevUsd; sumFdiExp += fExp; sumFdiImp += fImp; sumFdiTax += fTax;
+      sumDdiEff += ddi.length; sumDdiOp += ddiOp; sumDdiCap += dCap; sumDdiRev += dRevVnd; sumDdiExp += dExp; sumDdiImp += dImp; sumDdiTax += dTax;
+      sumLabVN += lVN; sumLabNN += lNN;
+
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="text-center font-semibold">${idx + 1}</td>
+          <td class="font-bold text-slate-800">${kcnName}</td>
+          <td class="text-center">KCN</td>
+          <td class="text-slate-600">${infraLabel}</td>
+          <td class="text-center">${fdi.length || '-'}</td>
+          <td class="text-center">${fdiOp || '-'}</td>
+          <td class="text-right font-semibold text-purple-700">${fCap ? fmtNum(fCap) : '-'}</td>
+          <td class="text-right font-semibold text-blue-700">${fRevUsd ? fmtNum(fRevUsd) : '-'}</td>
+          <td class="text-right">${fExp ? fmtNum(fExp) : '-'}</td>
+          <td class="text-right">${fImp ? fmtNum(fImp) : '-'}</td>
+          <td class="text-right">${fTax ? fmtNum(fTax) : '-'}</td>
+          <td class="text-center">${ddi.length || '-'}</td>
+          <td class="text-center">${ddiOp || '-'}</td>
+          <td class="text-right font-semibold text-purple-700">${dCap ? fmtNum(dCap) : '-'}</td>
+          <td class="text-right font-semibold text-blue-700">${dRevVnd ? fmtNum(dRevVnd) : '-'}</td>
+          <td class="text-right">${dExp ? fmtNum(dExp) : '-'}</td>
+          <td class="text-right">${dImp ? fmtNum(dImp) : '-'}</td>
+          <td class="text-right">${dTax ? fmtNum(dTax) : '-'}</td>
+          <td class="text-right">${lVN ? fmtInt(lVN) : '-'}</td>
+          <td class="text-right">${lNN ? fmtInt(lNN) : '-'}</td>
+        </tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="mb-4 flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <div class="font-bold text-xs">Biểu số: 04.N.QLKKT</div>
+          <div class="text-[11px] italic text-slate-500">Tổng hợp riêng khối Doanh nghiệp đầu tư thứ cấp (Không cộng số liệu Dự án Hạ tầng KCN)</div>
+        </div>
+        <div class="text-center">
+          <div class="text-sm font-extrabold uppercase text-slate-900">TÌNH HÌNH HOẠT ĐỘNG SẢN XUẤT KINH DOANH TẠI CÁC KCN (KHỐI DN THỨ CẤP)</div>
+          <div class="text-xs font-semibold text-blue-700">Kỳ báo cáo: ${period} • Tỷ giá quy đổi: ${fmtInt(rate)} VNĐ/USD</div>
+        </div>
+        <div class="text-right text-[11px] text-slate-600">
+          <div><b>Đơn vị báo cáo:</b> Ban Quản lý các KCN tỉnh Lâm Đồng</div>
+          <div><b>Đơn vị nhận:</b> Cục Đầu tư nước ngoài - Bộ Tài chính</div>
+        </div>
+      </div>
+      <table class="report-grid">
+        <thead>
+          <tr>
+            <th rowspan="2">STT</th>
+            <th rowspan="2">Tên KCN</th>
+            <th rowspan="2">Loại</th>
+            <th rowspan="2">Chủ đầu tư hạ tầng KCN</th>
+            <th colspan="7" class="bg-blue-100 text-blue-950">Dự án đầu tư thứ cấp có vốn nước ngoài (FDI)</th>
+            <th colspan="7" class="bg-emerald-100 text-emerald-950">Dự án đầu tư thứ cấp có vốn trong nước (DDI)</th>
+            <th colspan="2">Lao động (Người)</th>
+          </tr>
+          <tr>
+            <th>Tổng DA</th>
+            <th>DA đi vào SXKD</th>
+            <th>Vốn ĐT TH<br>(Tr.USD)</th>
+            <th>Doanh thu<br>(Tr.USD)</th>
+            <th>Xuất khẩu<br>(Tr.USD)</th>
+            <th>Nhập khẩu<br>(Tr.USD)</th>
+            <th>Nộp NS<br>(Tỷ VNĐ)</th>
+            <th>Tổng DA</th>
+            <th>DA đi vào SXKD</th>
+            <th>Vốn ĐT TH<br>(Tỷ VNĐ)</th>
+            <th>Doanh thu<br>(Tỷ VNĐ)</th>
+            <th>Xuất khẩu<br>(Tr.USD)</th>
+            <th>Nhập khẩu<br>(Tr.USD)</th>
+            <th>Nộp NS<br>(Tỷ VNĐ)</th>
+            <th>Trong nước</th>
+            <th>Nước ngoài</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="bg-slate-200 font-extrabold text-slate-900">
+            <td colspan="4" class="text-center uppercase">TỔNG CỘNG KHỐI DOANH NGHIỆP THỨ CẤP</td>
+            <td class="text-center">${sumFdiEff}</td>
+            <td class="text-center">${sumFdiOp}</td>
+            <td class="text-right text-purple-800">${fmtNum(sumFdiCap)}</td>
+            <td class="text-right text-blue-800">${fmtNum(sumFdiRevUsd)}</td>
+            <td class="text-right">${fmtNum(sumFdiExp)}</td>
+            <td class="text-right">${fmtNum(sumFdiImp)}</td>
+            <td class="text-right">${fmtNum(sumFdiTax)}</td>
+            <td class="text-center">${sumDdiEff}</td>
+            <td class="text-center">${sumDdiOp}</td>
+            <td class="text-right text-purple-800">${fmtNum(sumDdiCap)}</td>
+            <td class="text-right text-blue-800">${fmtNum(sumDdiRev)}</td>
+            <td class="text-right">${fmtNum(sumDdiExp)}</td>
+            <td class="text-right">${fmtNum(sumDdiImp)}</td>
+            <td class="text-right">${fmtNum(sumDdiTax)}</td>
+            <td class="text-right">${fmtInt(sumLabVN)}</td>
+            <td class="text-right">${fmtInt(sumLabNN)}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  } else {
+    // DETAIL TABLE FOR SECONDARY ENTERPRISES ONLY
+    const secSubmitted = regProjs.filter(p => !p.isInfra && pData[p.id]).map(p => ({ ...p, ...pData[p.id] }));
+    let tRev = 0, tRevN = 0, tExp = 0, tExpN = 0, tImp = 0, tImpN = 0, tTax = 0, tTaxN = 0, tLVN = 0, tLNN = 0;
+    const rows = secSubmitted.map((r, idx) => {
+      tRev += Number(r.rev || 0); tRevN += Number(r.revNext || 0);
+      tExp += Number(r.exp || 0); tExpN += Number(r.expNext || 0);
+      tImp += Number(r.imp || 0); tImpN += Number(r.impNext || 0);
+      tTax += Number(r.tax || 0); tTaxN += Number(r.taxNext || 0);
+      tLVN += Number(r.laborVN || 0); tLNN += Number(r.laborNN || 0);
+      return `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td class="font-semibold">${r.kcn}</td>
+          <td class="font-bold text-slate-800">${r.investor}</td>
+          <td class="text-center">${r.type}</td>
+          <td class="text-right font-bold text-blue-700">${fmtNum(r.rev)}</td>
+          <td class="text-right text-slate-600">${fmtNum(r.revNext)}</td>
+          <td class="text-right font-bold text-emerald-700">${fmtNum(r.exp)}</td>
+          <td class="text-right text-slate-600">${fmtNum(r.expNext)}</td>
+          <td class="text-right font-bold text-amber-700">${fmtNum(r.imp)}</td>
+          <td class="text-right text-slate-600">${fmtNum(r.impNext)}</td>
+          <td class="text-right font-bold text-indigo-700">${fmtNum(r.tax)}</td>
+          <td class="text-right text-slate-600">${fmtNum(r.taxNext)}</td>
+          <td>${r.product || '-'}</td>
+          <td class="text-right">${r.prodQty ? `${fmtInt(r.prodQty)} ${r.prodUnit || ''}` : '-'}</td>
+          <td class="text-center">${fmtInt(r.laborVN)} / ${fmtInt(r.laborNN)}</td>
+        </tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="text-center mb-4">
+        <div class="text-sm font-extrabold uppercase text-blue-900">BẢNG TỔNG HỢP CHI TIẾT TÌNH HÌNH SXKD THEO DOANH NGHIỆP THỨ CẤP</div>
+        <div class="text-xs text-slate-500">Kỳ báo cáo: ${period} • Chỉ tính các dự án đầu tư thứ cấp (Không bao gồm dự án hạ tầng KCN)</div>
+      </div>
+      <table class="report-grid">
+        <thead>
+          <tr>
+            <th rowspan="2">STT</th>
+            <th rowspan="2">KCN</th>
+            <th rowspan="2">Tên Doanh nghiệp / Nhà đầu tư</th>
+            <th rowspan="2">Loại vốn</th>
+            <th colspan="2">Doanh thu (Tỷ đồng)</th>
+            <th colspan="2">Xuất khẩu (Triệu USD)</th>
+            <th colspan="2">Nhập khẩu (Triệu USD)</th>
+            <th colspan="2">Nộp ngân sách (Tỷ đồng)</th>
+            <th colspan="2">Sản phẩm chủ yếu</th>
+            <th rowspan="2">Lao động<br>(VN / NN)</th>
+          </tr>
+          <tr>
+            <th>Thực hiện</th><th>Ước T.sau</th>
+            <th>Thực hiện</th><th>Ước T.sau</th>
+            <th>Thực hiện</th><th>Ước T.sau</th>
+            <th>Thực hiện</th><th>Ước T.sau</th>
+            <th>Tên sản phẩm</th><th>Sản lượng</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td colspan="15" class="py-6 text-center text-slate-400">Chưa có doanh nghiệp thứ cấp nào nộp báo cáo trong kỳ này.</td></tr>'}
+          <tr class="bg-slate-200 font-extrabold">
+            <td colspan="4" class="text-center">TỔNG CỘNG (${secSubmitted.length} DOANH NGHIỆP THỨ CẤP)</td>
+            <td class="text-right text-blue-800">${fmtNum(tRev)}</td>
+            <td class="text-right">${fmtNum(tRevN)}</td>
+            <td class="text-right text-emerald-800">${fmtNum(tExp)}</td>
+            <td class="text-right">${fmtNum(tExpN)}</td>
+            <td class="text-right text-amber-800">${fmtNum(tImp)}</td>
+            <td class="text-right">${fmtNum(tImpN)}</td>
+            <td class="text-right text-indigo-800">${fmtNum(tTax)}</td>
+            <td class="text-right">${fmtNum(tTaxN)}</td>
+            <td colspan="2" class="text-center">-</td>
+            <td class="text-center">${fmtInt(tLVN)} / ${fmtInt(tLNN)}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+}
+
+// ==================== 9. TAB 4: DỰ ÁN HẠ TẦNG KCN ====================
+function renderTab4Infra() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const infraProjs = getRegionFilteredProjects().filter(p => p.isInfra);
+  const container = document.getElementById('tab4InfraContainer');
+
+  let tRev = 0, tRevN = 0, tTax = 0, tTaxN = 0, tCap = 0, tLVN = 0, tLNN = 0;
+
+  const rows = infraProjs.map((p, idx) => {
+    const m = pData[p.id];
+    if (m) {
+      tRev += Number(m.rev || 0); tRevN += Number(m.revNext || 0);
+      tTax += Number(m.tax || 0); tTaxN += Number(m.taxNext || 0);
+      tCap += Number(m.capRealized || 0);
+      tLVN += Number(m.laborVN || 0); tLNN += Number(m.laborNN || 0);
+    }
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="text-center font-semibold">${idx + 1}</td>
+        <td class="font-mono text-[11px] text-center">${p.id}</td>
+        <td class="font-bold text-slate-800">${p.projectName}</td>
+        <td class="font-semibold text-blue-900">${p.investor}</td>
+        <td class="text-center">${p.region}</td>
+        <td class="text-center">${p.status}</td>
+        <td class="text-right font-bold text-blue-700">${m ? fmtNum(m.rev) : '-'}</td>
+        <td class="text-right text-slate-600">${m ? fmtNum(m.revNext) : '-'}</td>
+        <td class="text-right font-bold text-indigo-700">${m ? fmtNum(m.tax) : '-'}</td>
+        <td class="text-right text-slate-600">${m ? fmtNum(m.taxNext) : '-'}</td>
+        <td class="text-right font-semibold text-purple-700">${m && m.capRealized ? fmtNum(m.capRealized) : '-'}</td>
+        <td>${m && m.product ? m.product : '-'}</td>
+        <td class="text-center">${m ? `${fmtInt(m.laborVN)} / ${fmtInt(m.laborNN)}` : '-'}</td>
+        <td class="text-center no-print">
+          <button onclick="openMetricsModal('${p.id}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${m ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-600 text-white'}">${m ? 'Sửa SL' : 'Nhập SL'}</button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="text-center mb-4">
+      <div class="text-sm font-extrabold uppercase text-slate-900">BÁO CÁO TỔNG HỢP TÌNH HÌNH HOẠT ĐỘNG CÁC DỰ ÁN HẠ TẦNG KCN</div>
+      <div class="text-xs text-slate-500">Kỳ báo cáo: ${period} • Tổng số: ${infraProjs.length} dự án đầu tư kinh doanh kết cấu hạ tầng KCN</div>
+    </div>
+    <table class="report-grid">
+      <thead>
+        <tr>
+          <th rowspan="2">STT</th>
+          <th rowspan="2">Mã DA</th>
+          <th rowspan="2">Tên Dự án Hạ tầng KCN</th>
+          <th rowspan="2">Chủ đầu tư Hạ tầng</th>
+          <th rowspan="2">Khu vực</th>
+          <th rowspan="2">Tình trạng</th>
+          <th colspan="2">Doanh thu DV hạ tầng (Tỷ đ)</th>
+          <th colspan="2">Nộp Ngân sách (Tỷ đ)</th>
+          <th rowspan="2">Vốn ĐT TH Quý<br>(Tỷ đ)</th>
+          <th rowspan="2">Dịch vụ / Chỉ tiêu chính</th>
+          <th rowspan="2">Lao động<br>(VN/NN)</th>
+          <th rowspan="2" class="no-print">Nhập liệu</th>
+        </tr>
+        <tr>
+          <th>Thực hiện</th><th>Ước T.sau</th>
+          <th>Thực hiện</th><th>Ước T.sau</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+        <tr class="bg-slate-200 font-extrabold">
+          <td colspan="6" class="text-center uppercase">TỔNG CỘNG KHỐI HẠ TẦNG KCN (${infraProjs.length} DỰ ÁN)</td>
+          <td class="text-right text-blue-800">${fmtNum(tRev)}</td>
+          <td class="text-right">${fmtNum(tRevN)}</td>
+          <td class="text-right text-indigo-800">${fmtNum(tTax)}</td>
+          <td class="text-right">${fmtNum(tTaxN)}</td>
+          <td class="text-right text-purple-800">${fmtNum(tCap)}</td>
+          <td class="text-center">-</td>
+          <td class="text-center">${fmtInt(tLVN)} / ${fmtInt(tLNN)}</td>
+          <td class="no-print"></td>
+        </tr>
+      </tbody>
+    </table>`;
+}
+
+// ==================== 10. EXCEL EXPORTS ====================
+function exportAllProjectsExcel() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const list = getFilteredProjectsList();
+
+  const rows = list.map((p, i) => {
+    const m = pData[p.id] || {};
+    return {
+      'STT': i + 1,
+      'Mã DA': p.id,
+      'Khu vực': p.region,
+      'KCN': p.kcn,
+      'Phân loại': p.isInfra ? 'Hạ tầng KCN' : 'Dự án thứ cấp',
+      'Tên Doanh nghiệp / Nhà đầu tư': p.investor,
+      'Tên Dự án': p.projectName,
+      'Địa điểm / Lô đất': p.address,
+      'Loại vốn': p.type,
+      'Tình trạng hoạt động': p.status,
+      'Trạng thái báo cáo': pData[p.id] ? 'Đã nộp' : 'Chưa nộp',
+      'Doanh thu TH (Tỷ đ)': Number(m.rev || 0),
+      'Ước Doanh thu T.sau (Tỷ đ)': Number(m.revNext || 0),
+      'Xuất khẩu TH (Tr.USD)': Number(m.exp || 0),
+      'Ước Xuất khẩu T.sau (Tr.USD)': Number(m.expNext || 0),
+      'Nhập khẩu TH (Tr.USD)': Number(m.imp || 0),
+      'Ước Nhập khẩu T.sau (Tr.USD)': Number(m.impNext || 0),
+      'Nộp Ngân sách TH (Tỷ đ)': Number(m.tax || 0),
+      'Ước Nộp NS T.sau (Tỷ đ)': Number(m.taxNext || 0),
+      'Vốn ĐT Thực hiện Quý': Number(m.capRealized || 0),
+      'Sản phẩm chính': m.product || '',
+      'Sản lượng TH': Number(m.prodQty || 0),
+      'Đơn vị tính': m.prodUnit || '',
+      'Lao động VN': Number(m.laborVN || 0),
+      'Lao động NN': Number(m.laborNN || 0)
+    };
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, 'DanhSach_DN_SoLieu');
+  XLSX.writeFile(wb, `DanhSach_DN_KCN_LamDong_${period}.xlsx`);
+}
+
+function exportUnsubmittedExcel() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const unsub = getRegionFilteredProjects().filter(p => !pData[p.id] && p.status === 'Đang hoạt động');
+
+  const rows = unsub.map((p, i) => ({
+    'STT': i + 1,
+    'Mã DA': p.id,
+    'Khu vực': p.region,
+    'KCN': p.kcn,
+    'Tên Doanh nghiệp': p.investor,
+    'Tên Dự án': p.projectName,
+    'Lô đất': p.address,
+    'Loại vốn': p.type,
+    'Tình trạng': p.status,
+    'Ghi chú đôn đốc': `Chưa nộp báo cáo SXKD kỳ ${period}`
+  }));
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, 'DN_ChuaNop_BaoCao');
+  XLSX.writeFile(wb, `DonDoc_DN_ChuaNop_BC_${period}.xlsx`);
+}
+
+function exportTopEnterprisesExcel() {
+  const period = document.getElementById('globalPeriod').value;
+  const pData = getActivePeriodData();
+  const sec = getRegionFilteredProjects().filter(p => !p.isInfra && pData[p.id]).map(p => ({ ...p, ...pData[p.id] }));
+
+  const wb = XLSX.utils.book_new();
+  const metrics = [
+    { sheet: 'Top_DoanhThu', key: 'rev', label: 'Doanh thu TH (Tỷ đ)' },
+    { sheet: 'Top_XuatKhau', key: 'exp', label: 'Xuất khẩu TH (Tr.USD)' },
+    { sheet: 'Top_NhapKhau', key: 'imp', label: 'Nhập khẩu TH (Tr.USD)' },
+    { sheet: 'Top_NopNganSach', key: 'tax', label: 'Nộp Ngân sách TH (Tỷ đ)' }
+  ];
+  metrics.forEach(m => {
+    const top = [...sec].filter(x => Number(x[m.key] || 0) > 0).sort((a, b) => Number(b[m.key]) - Number(a[m.key])).slice(0, 15);
+    const data = top.map((x, idx) => ({
+      'Hạng': idx + 1,
+      'Mã DA': x.id,
+      'KCN': x.kcn,
+      'Tên Doanh nghiệp': x.investor,
+      'Loại vốn': x.type,
+      [m.label]: Number(x[m.key] || 0),
+      'Sản phẩm chính': x.product || '',
+      'Sản lượng': Number(x.prodQty || 0),
+      'ĐVT': x.prodUnit || ''
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), m.sheet);
+  });
+  XLSX.writeFile(wb, `Top_DoanhNghiep_TieuBieu_${period}.xlsx`);
+}
+
+function exportTab3Excel() {
+  const period = document.getElementById('globalPeriod').value;
+  const table = document.querySelector('#tab3ReportContainer table');
+  if (!table) return;
+  const wb = XLSX.utils.table_to_book(table, { sheet: 'BaoCao_DN_ThuCap' });
+  XLSX.writeFile(wb, `BaoCao_TongHop_DN_ThuCap_${period}.xlsx`);
+}
+
+function exportTab4InfraExcel() {
+  const period = document.getElementById('globalPeriod').value;
+  const table = document.querySelector('#tab4InfraContainer table');
+  if (!table) return;
+  const wb = XLSX.utils.table_to_book(table, { sheet: 'BaoCao_HaTang_KCN' });
+  XLSX.writeFile(wb, `BaoCao_DuAn_HaTang_KCN_${period}.xlsx`);
+}
+
+// ==================== 11. INITIALIZE ====================
+window.addEventListener('DOMContentLoaded', () => {
+  if (Object.keys(reportsByPeriod).length === 0) {
+    loadSampleData(false);
+  } else {
+    refreshAllViews();
+  }
+});
+</script>
+</body>
+</html>
